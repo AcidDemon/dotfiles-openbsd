@@ -197,6 +197,8 @@
   typeset -g POWERLEVEL9K_OS_ICON_FOREGROUND=255
   # Custom icon.
   # typeset -g POWERLEVEL9K_OS_ICON_CONTENT_EXPANSION='⭐'
+  # p10k shows the FreeBSD logo for every BSD; nf-linux-openbsd instead
+  typeset -g POWERLEVEL9K_OS_ICON_CONTENT_EXPANSION=$'\uF328'
 
   ################################[ prompt_char: prompt symbol ]################################
   # Transparent background.
