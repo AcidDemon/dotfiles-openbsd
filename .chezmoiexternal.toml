@@ -1,3 +1,10 @@
+# kitty's font; OpenBSD's nerd-fonts port has no Iosevka Term flavor
+[".local/share/fonts/IosevkaTerm"]
+    type = "archive"
+    url = "https://github.com/ryanoasis/nerd-fonts/releases/download/v3.5.1/IosevkaTerm.tar.xz"
+    exact = true
+    include = ["*.ttf"]
+
 [".local/share/zsh/plugins/fzf-tab"]
     type = "archive"
     url = "https://github.com/Aloxaf/fzf-tab/archive/refs/tags/v1.3.0.tar.gz"
