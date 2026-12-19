@@ -29,14 +29,17 @@ export QT_STYLE_OVERRIDE=kvantum
 
 gpgconf --launch gpg-agent 2>/dev/null
 
-# login.conf's default path ends with ~/bin but not ~/.local/bin, and .zshrc's
-# PATH handling only runs for interactive shells. Anything niri spawns
-# (awww-daemon, wallpaper daemon) is non-interactive, so add it here or those
-# spawn-at-startup entries fail silently.
-case ":$PATH:" in
-    *":$HOME/.local/bin:"*) ;;
-    *) PATH="$HOME/.local/bin:$PATH"; export PATH ;;
-esac
+# FreeBSD's login.conf path ends with ~/bin, OpenBSD's has neither ~/bin nor
+# ~/.local/bin, and .zshrc's PATH handling only runs for interactive shells.
+# Anything niri spawns (awww-daemon, wallpaper daemon) is non-interactive, so
+# add them here or those spawn-at-startup entries fail silently.
+for d in "$HOME/bin" "$HOME/.local/bin"; do
+    case ":$PATH:" in
+        *":$d:"*) ;;
+        *) PATH="$d:$PATH" ;;
+    esac
+done
+export PATH
 
 # Note: the git forges authenticate via their IdentityFile
 # keys in ~/.ssh/config directly (no agent needed), so they keep working even
