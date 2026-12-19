@@ -7,6 +7,13 @@
 # doas password.
 set -e
 
+# generate-motd.sh reads FreeBSD's sysctls and ZFS, and OpenBSD neither reads
+# profile.d nor keeps /etc/motd static: rc rewrites its kernel line at boot.
+[ "$(uname -s)" = "FreeBSD" ] || {
+    echo "motd: not FreeBSD, skipping."
+    exit 0
+}
+
 GEN=/usr/local/bin/generate-motd.sh
 HOOK=/usr/local/etc/profile.d/motd.sh
 SRC="$HOME/bin/generate-motd.sh"
