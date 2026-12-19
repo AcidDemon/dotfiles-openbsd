@@ -149,7 +149,7 @@ bindkey -s '^g' 'hsg\n'
 # Yazi cwd tracker
 function y() {
   local tmp cwd
-  tmp="$(mktemp -t yazi-cwd)" || return 1
+  tmp="$(mktemp "${TMPDIR:-/tmp}/yazi-cwd.XXXXXX")" || return 1
   command yazi "$@" --cwd-file="$tmp"
   if cwd="$(<"$tmp")" && [[ -n "$cwd" && "$cwd" != "$PWD" ]]; then
     builtin cd -- "$cwd"

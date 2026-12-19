@@ -29,7 +29,7 @@ command -v python3 >/dev/null || {
 
 KV="$HOME/.config/Kvantum"
 PY="{{ .chezmoi.sourceDir }}/private_dot_config/private_Kvantum/.recolour.py"
-SPEC=$(mktemp -t kvantum-recolour)
+SPEC=$(mktemp "${TMPDIR:-/tmp}/kvantum-recolour.XXXXXX")
 trap 'rm -f "$SPEC"' EXIT
 
 # $1 name, $2 source theme dir, $3 recolour spec (json)
