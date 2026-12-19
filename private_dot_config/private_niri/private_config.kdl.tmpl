@@ -49,22 +49,6 @@ output "AU Optronics 0x229E Unknown" {
 cursor {
     xcursor-theme "capitaine-cursors-light"
     xcursor-size 36
-
-    tilt {
-        on
-        activation "negative-quadratic"
-        limit 5000
-        window-ms 100
-        full-degrees 60
-    }
-
-    shake {
-        on
-        max-multiplier 4.0
-        behavior "hold"
-        post-expand-delay-ms 2000
-        sensitivity 3.5
-    }
 }
 
 layout {
@@ -126,11 +110,10 @@ layout {
 spawn-at-startup "dbus-update-activation-environment" "DISPLAY" "WAYLAND_DISPLAY" "XDG_RUNTIME_DIR" "XDG_SESSION_TYPE" "XDG_CURRENT_DESKTOP"
 
 // bar, launcher, notifications, osd, power menu, theme switcher (~/.config/quickshell/desktop).
-// freebsd: daemon(8) restarts it 2 s after it exits, like the nixos systemd unit, so
-// `quickshell kill -c desktop` is a restart. Once niri is gone the next start finds
-// no niri and stops the supervisor instead; `pkill -f 'daemon: quickshell-desktop'`
-// stops it by hand. Never `pkill quickshell`, that also takes down the lock screen.
-spawn-at-startup "daemon" "-r" "-R" "2" "-t" "quickshell-desktop" "sh" "-c" "niri msg version >/dev/null 2>&1 || exec kill \"$PPID\"; exec quickshell -c desktop"
+// openbsd: no daemon(8) supervisor, so a shell loop restarts it 2 s after it exits, like the
+// nixos systemd unit; `quickshell kill -c desktop` is a restart. The loop ends once niri is gone.
+// Never `pkill quickshell`, that also takes down the lock screen.
+spawn-sh-at-startup "while niri msg version >/dev/null 2>&1; do quickshell -c desktop; sleep 2; done"
 
 spawn-at-startup "hypridle"
 
