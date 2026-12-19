@@ -135,6 +135,8 @@ hotkey-overlay {
 
 // --- Environment --------------------------------------------------------
 environment {
+    // openbsd: xbase libEGL has no Wayland platform; the mesa-wayland-egl port adds one
+    LD_LIBRARY_PATH "/usr/local/lib/mesa-wayland"
     QT_QPA_PLATFORMTHEME "qt6ct"
     QT_STYLE_OVERRIDE "kvantum"
     QT_QPA_PLATFORM "wayland"
@@ -255,8 +257,7 @@ binds {
     Mod+Shift+W hotkey-overlay-title="Theme and Wallpaper" { spawn "qs-switcher"; }
 
     // --- Applications ----------------------------------------------------
-    // openbsd: foot until Mesa has Wayland EGL; kitty needs OpenGL
-    Mod+Return hotkey-overlay-title="Open a Terminal: foot" { spawn "foot"; }
+    Mod+Return hotkey-overlay-title="Open a Terminal: kitty" { spawn "kitty"; }
     Mod+E      hotkey-overlay-title="File Manager: thunar" { spawn "thunar"; }
     Mod+D      hotkey-overlay-title="Run an Application" { spawn "qs-launcher" "apps"; }
     Mod+Y      hotkey-overlay-title="Clipboard History" { spawn "qs-launcher" "clipboard"; }
