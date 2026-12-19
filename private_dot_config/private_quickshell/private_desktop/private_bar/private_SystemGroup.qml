@@ -1,10 +1,11 @@
 import QtQuick
 import qs.theme
-import "Parse.js" as Parse
 
 Pill {
     id: root
 
+    // the style's cards, see charts/Cards
+    required property var cards
     readonly property var mem: Sys.mem
     readonly property var temp: Sys.temp
     readonly property color tempText: temp?.cls === "critical" ? Theme.stCritical
@@ -12,7 +13,9 @@ Pill {
         : Theme.fg
 
     Cell {
-        tip: Parse.cpuTooltip(Sys.cpuUsage, Sys.load)
+        readonly property bool holdsCard: true
+
+        panel: root.cards.cpu
 
         Glyph { text: "󰻠"; color: Theme.accCpu }
         NumberText { value: Sys.cpu; padTo: 2 }
@@ -21,7 +24,9 @@ Pill {
     Sep {}
 
     Cell {
-        tip: `RAM   ${root.mem.usedG.toFixed(2)} G used   ·   ${root.mem.pct}%\n      ${root.mem.availG.toFixed(2)} G available of ${root.mem.totalG.toFixed(2)} G\n\nSwap  ${root.mem.swapUsedG.toFixed(2)} G used   ·   ${root.mem.swapPct}%`
+        readonly property bool holdsCard: true
+
+        panel: root.cards.ram
 
         Glyph { text: "󰍛"; color: Theme.accMemory }
         NumberText { value: root.mem.usedG; decimals: 1; suffix: "G" }
@@ -30,8 +35,10 @@ Pill {
     Sep { visible: root.temp !== null }
 
     Cell {
+        readonly property bool holdsCard: true
+
         visible: root.temp !== null
-        tip: root.temp?.tip ?? ""
+        panel: root.cards.temp
 
         Glyph {
             text: "󰔏"

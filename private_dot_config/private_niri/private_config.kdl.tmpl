@@ -115,6 +115,10 @@ spawn-at-startup "dbus-update-activation-environment" "DISPLAY" "WAYLAND_DISPLAY
 // Never `pkill quickshell`, that also takes down the lock screen.
 spawn-sh-at-startup "while niri msg version >/dev/null 2>&1; do quickshell -c desktop; sleep 2; done"
 
+// openbsd: no systemd user units; pipewire plays through sndiod (libspa-sndio), wireplumber and
+// pipewire-pulse need its socket, hence the pause
+spawn-sh-at-startup "pipewire & sleep 1; wireplumber & pipewire-pulse"
+
 spawn-at-startup "hypridle"
 
 spawn-at-startup "awww-daemon"
@@ -254,6 +258,7 @@ binds {
     Mod+Shift+Q hotkey-overlay-title="Close Window" { close-window; }
     Mod+Escape  hotkey-overlay-title="Lock the Screen" { spawn "qs-lock"; }
     Super+Alt+L hotkey-overlay-title=null { spawn "qs-lock"; }
+    Mod+Shift+S hotkey-overlay-title="Style Machine" { spawn "qs-styles"; }
     Mod+Shift+W hotkey-overlay-title="Theme and Wallpaper" { spawn "qs-switcher"; }
 
     // --- Applications ----------------------------------------------------

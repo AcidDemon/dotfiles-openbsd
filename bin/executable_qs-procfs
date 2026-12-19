@@ -1,0 +1,27 @@
+#!/bin/sh
+# openbsd: no /proc. Keeps linux-format copies of the files the shell reads in
+# $XDG_RUNTIME_DIR/qs-proc (Tools.proc), every 3 s, for as long as the shell that started it runs.
+# stat: one aggregate cpu line from kern.cp_time (user nice sys spin intr idle); per-core counters
+# are not in sysctl(8). net/dev: byte counters from netstat -ibn.
+set -u
+dir=${XDG_RUNTIME_DIR:?}/qs-proc
+mkdir -p "$dir/net"
+put() { cat >"$dir/$1.new" && mv "$dir/$1.new" "$dir/$1"; }
+
+hostname -s | put hostname
+sysctl -n kern.osrelease | put osrelease
+# sysctl -n prints the epoch, without -n a date
+boot=$(sysctl -n kern.boottime)
+page=$(sysctl -n hw.pagesize)
+
+while kill -0 $PPID 2>/dev/null; do
+    sysctl -n kern.cp_time | awk -F, '{ print "cpu " $1, $2, $3 + $4, $6, 0, $5, 0 }' | put stat
+    sysctl -n vm.loadavg | put loadavg
+    echo "$(($(date +%s) - boot)) 0" | put uptime
+    { sysctl -n hw.physmem | awk '{ printf "MemTotal: %d kB\n", $1 / 1024 }'
+      vmstat -s | awk -v p="$page" '/pages free$/ { f = $1 } /pages inactive$/ { i = $1 } END { printf "MemFree: %d kB\nMemAvailable: %d kB\n", f * p / 1024, (f + i) * p / 1024 }'
+      swapctl -sk 2>/dev/null | awk '/^total:/ { printf "SwapTotal: %d kB\nSwapFree: %d kB\n", $2, $7 }'
+    } | put meminfo
+    netstat -ibn | awk 'NR > 1 && $3 ~ /^<Link>/ && !seen[$1]++ { sub(/\*$/, "", $1); print $1 ": " $(NF-1), 0, 0, 0, 0, 0, 0, 0, $NF }' | put net/dev
+    sleep 3
+done

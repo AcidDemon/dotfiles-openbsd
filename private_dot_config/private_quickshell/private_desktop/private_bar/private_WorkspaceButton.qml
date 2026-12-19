@@ -1,5 +1,4 @@
 import QtQuick
-import Quickshell
 import qs.theme
 
 Item {
@@ -11,26 +10,6 @@ Item {
 
     readonly property bool isActive: modelData.active
     readonly property bool isEmpty: Niri.isEmpty(outputName, modelData.name)
-    readonly property var position: modelData.coordinates
-    readonly property string label: Niri.active && position.length ? String(position[position.length - 1] + 1) : modelData.name
-    readonly property var niriIcons: ({
-            main: "󰞷",
-            pim: "󰆎",
-            chat: "󰭹",
-            scratch: "󰀻",
-            music: "󰎆"
-        })
-    readonly property var hyprlandIcons: ({
-            "1": "󰞷",
-            "2": "󰈹",
-            "3": "󰺻",
-            "4": "󰭹",
-            "5": "󰙯",
-            "6": "󰭻",
-            "7": "󱧶",
-            "9": "󰎆",
-            "10": "󰠮"
-        })
     readonly property color tint: modelData.urgent ? Theme.stCritical
         : isActive ? Theme.onAccent
         : hover.hovered ? Theme.fg
@@ -63,7 +42,7 @@ Item {
             id: icon
 
             anchors.verticalCenter: parent.verticalCenter
-            text: (Niri.active ? root.niriIcons : root.hyprlandIcons)[root.modelData.name] ?? "󰝥"
+            text: Spaces.icon(root.modelData)
             size: Niri.active ? 23.4 : 18
             color: root.tint
             pulsing: root.modelData.urgent
@@ -71,7 +50,7 @@ Item {
 
         Txt {
             anchors.verticalCenter: parent.verticalCenter
-            text: root.label
+            text: Spaces.number(root.modelData)
             font.pixelSize: 18
             color: root.tint
         }
@@ -87,13 +66,11 @@ Item {
         anchors.fill: parent
         onClicked: root.modelData.activate()
         onWheel: event => {
-            if (!Tools.hyprctl || !Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE")) return;
             wheelRest += event.angleDelta.y;
             const steps = Math.trunc(wheelRest / 120);
             if (steps === 0) return;
             wheelRest -= steps * 120;
-            const dir = steps > 0 ? "e+1" : "e-1";
-            Quickshell.execDetached([Tools.hyprctl, "dispatch", `hl.dsp.focus({ workspace = "${dir}" })`]);
+            Spaces.step(steps);
         }
     }
 }

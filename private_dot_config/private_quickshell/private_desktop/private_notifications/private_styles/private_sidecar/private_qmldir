@@ -1,0 +1,13 @@
+# Quickshell writes qmldir files only for the directories it scans; styles/ is loaded by URL,
+# so this directory's types are listed by hand
+AgendaStage AgendaStage.qml
+ControlsStage ControlsStage.qml
+Fillet Fillet.qml
+Hero Hero.qml
+IconKey IconKey.qml
+InboxStage InboxStage.qml
+ListRow ListRow.qml
+LiveStrip LiveStrip.qml
+QuickStrip QuickStrip.qml
+TimerStage TimerStage.qml
+Track Track.qml

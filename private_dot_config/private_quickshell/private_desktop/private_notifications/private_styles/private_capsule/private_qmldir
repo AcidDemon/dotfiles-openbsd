@@ -1,0 +1,22 @@
+# Quickshell writes qmldir files only for the directories it scans; styles/ is loaded by URL,
+# so the types are listed by hand
+ActionPill ActionPill.qml
+AllView AllView.qml
+AppsView AppsView.qml
+ButtonLine ButtonLine.qml
+CountBadge CountBadge.qml
+CriticalTag CriticalTag.qml
+DropIn DropIn.qml
+EmptySheet EmptySheet.qml
+GlassPiece GlassPiece.qml
+KeyHint KeyHint.qml
+Label Label.qml
+Mono Mono.qml
+NoteSheet NoteSheet.qml
+PillSlider PillSlider.qml
+ProgressRing ProgressRing.qml
+RoundKey RoundKey.qml
+SenderIcon SenderIcon.qml
+SheetFoot SheetFoot.qml
+Sym Sym.qml
+ToolsView ToolsView.qml

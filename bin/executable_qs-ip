@@ -1,0 +1,21 @@
+#!/bin/sh
+# openbsd: "ip -j -d addr show" for Vpn.qml, only the links Parse.tunnels keeps: the wg(4) interfaces
+# and the tun Tailscale runs on, which it calls tailscale0 as on linux
+set -u
+ts=$(ifconfig tun 2>/dev/null | awk '/^[a-z]/ { i = $1; sub(/:$/, "", i) } $1 == "inet" && $2 ~ /^100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\./ { print i; exit }')
+first=1
+printf '['
+for i in $(ifconfig -g wg 2>/dev/null | sed -n 's/^\([a-z][a-z0-9]*\): .*/\1/p') $ts; do
+    if [ "$i" = "$ts" ]; then name=tailscale0; kind=tun; else name=$i; kind=wireguard; fi
+    [ $first = 1 ] || printf ','
+    first=0
+    printf '{"ifname":"%s","linkinfo":{"info_kind":"%s"},"addr_info":[' "$name" "$kind"
+    ifconfig "$i" 2>/dev/null | awk '
+        $1 == "inet" { m = $NF; if ($(NF-1) != "netmask") m = $4; sub(/^0x/, "", m); b = 0
+            for (k = 1; k <= length(m); k++) { d = index("0123456789abcdef", substr(m, k, 1)) - 1; while (d) { b += d % 2; d = int(d / 2) } }
+            printf "%s{\"family\":\"inet\",\"local\":\"%s\",\"prefixlen\":%d,\"scope\":\"global\"}", s, $2, b; s = "," }
+        $1 == "inet6" { a = $2; sc = a ~ /^fe80/ ? "link" : "global"; sub(/%.*/, "", a); p = $0; sub(/.*prefixlen /, "", p); p += 0
+            printf "%s{\"family\":\"inet6\",\"local\":\"%s\",\"prefixlen\":%d,\"scope\":\"%s\"}", s, a, p, sc; s = "," }'
+    printf ']}'
+done
+echo ']'

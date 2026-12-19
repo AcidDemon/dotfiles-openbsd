@@ -4,14 +4,26 @@ import qs.launcher
 import qs.notifications
 import qs.osd
 import qs.power
+import qs.styles
 import qs.switcher
 
 ShellRoot {
-    Launcher {}
+    Launcher {
+        id: launcherScope
+    }
+
     NotificationCenter {}
     Osd {}
     PowerMenu {}
-    Switcher {}
+
+    Switcher {
+        id: switcherScope
+    }
+
+    StyleMachine {
+        launcher: launcherScope
+        switcher: switcherScope
+    }
 
     Variants {
         model: Quickshell.screens

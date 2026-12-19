@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import qs.bar
+import qs.theme
 
 Scope {
     id: root
@@ -18,13 +19,15 @@ Scope {
         active: Power.open
 
         Variants {
+            id: windows
+
             model: Quickshell.screens
-
-            PowerWindow {
-                required property ShellScreen modelData
-
-                screen: modelData
+            delegate: {
+                const style = Qt.createComponent(Qt.resolvedUrl(`${SessionStyle.powerFile}.qml`), Component.PreferSynchronous, windows);
+                return style.status === Component.Ready ? style : classic;
             }
+
+            property Component classic: PowerWindow {}
         }
     }
 }

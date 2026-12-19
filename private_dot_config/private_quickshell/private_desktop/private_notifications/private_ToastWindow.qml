@@ -1,56 +1,43 @@
 import QtQuick
 import Quickshell
-import Quickshell.Services.Notifications
 import Quickshell.Wayland
 import qs.bar
-import qs.theme
 
+// The popups' window. A style is an Item in styles/<Name>Toasts.qml that repeats over Notifs.popups,
+// uses ToastLife for the countdown and offers `maskItem`, the item that takes clicks. Optional:
+// `maskExtra` (a second one), `windowWidth`, `centered` (top centre, not the right edge), `overBar` (may cover the bar), `blurRegion`.
 PanelWindow {
     id: root
 
+    function load(name) {
+        style.setSource(Qt.resolvedUrl(`styles/${name}Toasts.qml`), { host: root });
+    }
+
     anchors {
         top: true
-        right: true
+        right: !(style.item?.centered ?? false)
         bottom: true
     }
-    implicitWidth: 470
-    exclusionMode: ExclusionMode.Normal
-    exclusiveZone: 0
+    implicitWidth: style.item?.windowWidth ?? 470
+    exclusionMode: style.item?.overBar ? ExclusionMode.Ignore : ExclusionMode.Normal
     color: "transparent"
     mask: Region {
-        item: stack
+        item: style.item?.maskItem ?? null
+
+        Region {
+            item: style.item?.maskExtra ?? null
+        }
     }
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "qs-toasts"
+    BackgroundEffect.blurRegion: style.item?.blurRegion ?? null
 
-    Column {
-        id: stack
+    Component.onCompleted: load(Notifs.styles[Notifs.style] ?? "Classic")
 
-        x: 10
-        y: 6
-        width: 450
-        spacing: 8
+    Loader {
+        id: style
 
-        Repeater {
-            model: ScriptModel {
-                values: Notifs.popups
-            }
-
-            delegate: NotificationSlot {
-                required property var modelData
-
-                width: stack.width
-                notification: modelData
-                opacityLevel: 0.92
-                // critical stays until dismissed and ignores the sender's timeout
-                timeoutMs: modelData.urgency === NotificationUrgency.Critical ? 0
-                    : modelData.expireTimeout > 0 ? modelData.expireTimeout * 1000
-                    : modelData.urgency === NotificationUrgency.Low ? 2000
-                    : 4000
-                bodyLines: 5
-                onGone: Notifs.popupExpired(modelData)
-                onActivated: action => Notifs.activate(modelData, action)
-            }
-        }
+        anchors.fill: parent
+        onStatusChanged: if (status === Loader.Error && !source.toString().endsWith("/ClassicToasts.qml")) root.load("Classic")
     }
 }

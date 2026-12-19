@@ -1,0 +1,29 @@
+#!/bin/sh
+# full entries for launcher previews
+set -u
+# images land in a private runtime dir that the launcher clears when it closes
+dir="${XDG_RUNTIME_DIR:?}/qs-clip"
+case "${1:-}" in
+    clear)
+        rm -rf "$dir"
+        ;;
+    image | text)
+        id="${2:-}"
+        case $id in '' | *[!0-9]*) exit 2 ;; esac
+        if [ "$1" = text ]; then
+            { cliphist decode "$id" || true; } | head -c 16384
+            exit 0
+        fi
+        install -d -m 700 "$dir"
+        out="$dir/$id"
+        if [ ! -s "$out" ]; then
+            cliphist decode "$id" >"$out.part"
+            mv "$out.part" "$out"
+        fi
+        printf '%s\n' "$out"
+        ;;
+    *)
+        echo "usage: qs-clip-decode image|text <id> | clear" >&2
+        exit 2
+        ;;
+esac

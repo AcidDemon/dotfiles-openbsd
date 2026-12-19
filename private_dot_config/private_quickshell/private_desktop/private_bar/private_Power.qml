@@ -4,6 +4,8 @@ import QtQuick
 import Quickshell
 
 Singleton {
+    // a guarded action is counting down in the power menu
+    property bool counting: false
     property bool open: false
 
     function run(name) {

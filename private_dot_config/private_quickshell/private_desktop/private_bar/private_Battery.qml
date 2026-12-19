@@ -5,6 +5,8 @@ import "Parse.js" as Parse
 Pill {
     id: root
 
+    // the style's cards, see charts/Cards
+    required property var cards
     readonly property var bat: Sys.battery
     readonly property bool charging: bat?.status === "Charging"
     readonly property color tint: charging ? Theme.stCharging
@@ -15,7 +17,9 @@ Pill {
     shown: bat !== null
 
     Cell {
-        tip: `${root.bat?.capacity ?? 0}%  ·  ${root.bat?.timeTo ?? ""}`
+        readonly property bool holdsCard: true
+
+        panel: root.cards.battery
 
         Glyph {
             text: root.charging ? "󰂄" : Parse.iconFor(root.bat?.capacity ?? 0, ["󰂎", "󰁺", "󰁻", "󰁼", "󰁽", "󰁾", "󰁿", "󰂀", "󰂁", "󰂂", "󰁹"])

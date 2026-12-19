@@ -111,7 +111,7 @@ eval "$(direnv hook zsh)"
 if [[ $options[zle] = on ]]; then
   eval "$(atuin init zsh --disable-up-arrow)"
 fi
-eval "$(zoxide init zsh)"
+(( $+commands[zoxide] )) && eval "$(zoxide init zsh)"
 
 # Autosuggestions & Theme Visuals
 ZSH_AUTOSUGGEST_STRATEGY=(history completion)

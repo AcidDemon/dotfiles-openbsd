@@ -1,6 +1,5 @@
 import QtQuick
 import Quickshell
-import Quickshell.WindowManager
 import qs.theme
 
 Pill {
@@ -8,21 +7,6 @@ Pill {
 
     required property ShellScreen screen
     property Item activeItem: null
-    readonly property var projection: WindowManager.screenProjection(screen)
-
-    function order(set) {
-        const c = set.coordinates;
-        return c.length ? c[c.length - 1] : Number(set.name) || 0;
-    }
-
-    function visibleSets() {
-        const list = projection?.windowsets ?? [];
-        const out = [];
-        for (let i = 0; i < list.length; i++) {
-            if (list[i].shouldDisplay && list[i].name !== "park") out.push(list[i]);
-        }
-        return out.sort((a, b) => order(a) - order(b));
-    }
 
     pad: 5
 
@@ -60,7 +44,7 @@ Pill {
 
             Repeater {
                 model: ScriptModel {
-                    values: root.visibleSets()
+                    values: Spaces.of(root.screen)
                 }
 
                 delegate: WorkspaceButton {

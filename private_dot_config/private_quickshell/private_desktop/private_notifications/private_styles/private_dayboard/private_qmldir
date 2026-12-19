@@ -1,0 +1,16 @@
+AppIcon AppIcon.qml
+Countdown Countdown.qml
+Dock Dock.qml
+Glass Glass.qml
+Hint Hint.qml
+Key Key.qml
+Look Look.qml
+Month Month.qml
+NoteCard NoteCard.qml
+Notes Notes.qml
+Player Player.qml
+QuietRow QuietRow.qml
+Ring Ring.qml
+Tag Tag.qml
+Tasks Tasks.qml
+Track Track.qml

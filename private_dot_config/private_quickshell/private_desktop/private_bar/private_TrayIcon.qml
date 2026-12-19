@@ -10,6 +10,15 @@ Cell {
 
     required property var modelData
     property bool menuOpen: false
+    property real iconSize: 14
+    property bool roomyMenu: false
+    property bool stemmedMenu: false
+    property Item menuAnchor: root
+    // light themes draw every tray icon in the text colour: app pixmaps are made for dark bars.
+    // colorful leaves the icon theme's own icons as they are
+    property bool colorful: false
+    readonly property bool symbolic: String(modelData.icon).includes("-symbolic")
+    readonly property bool named: String(modelData.icon).startsWith("image://icon/")
 
     padLeft: 0
     padRight: 0
@@ -32,11 +41,10 @@ Cell {
     onScrolled: steps => modelData.scroll(steps, false)
 
     IconImage {
-        implicitSize: 14
+        implicitSize: root.iconSize
         source: root.modelData.icon
         scale: root.hovered ? 1.2 : 1
-        // light themes draw every tray icon in the text colour: app pixmaps are made for dark bars
-        layer.enabled: Theme.light || String(root.modelData.icon).includes("-symbolic")
+        layer.enabled: root.symbolic || Theme.light && !(root.colorful && root.named)
         layer.effect: MultiEffect {
             brightness: Theme.light ? -1 : 1
             colorization: 1
@@ -53,7 +61,9 @@ Cell {
 
         TrayMenu {
             trayItem: root.modelData
-            anchorItem: root
+            anchorItem: root.menuAnchor
+            roomy: root.roomyMenu
+            stemmed: root.stemmedMenu
             onDismissed: root.menuOpen = false
         }
     }

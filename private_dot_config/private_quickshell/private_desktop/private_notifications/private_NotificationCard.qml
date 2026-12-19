@@ -11,31 +11,30 @@ Item {
     id: root
 
     required property var notification
+    // earlier messages of the same sender, newest first; their bodies stack under the newest
+    property var older: []
+    property bool selected: false
     property int bodyLines: 10
     property real remaining: -1
     property real slide: 0
     property real dragOffset: 0
     property bool dragging: false
     readonly property bool hovered: hover.hovered
-    readonly property string image: notification?.image ?? ""
-    // the first that resolves: the sender's icon, its desktop entry's, then one found by app name
-    readonly property string appIcon: {
-        const n = notification;
-        const names = [n?.appIcon, DesktopEntries.byId(n?.desktopEntry ?? "")?.icon, DesktopEntries.heuristicLookup(n?.appName ?? "")?.icon];
-        for (const name of names.filter(Boolean)) {
-            const source = Notify.iconUrl(name) || Quickshell.iconPath(name, true);
-            if (source) return source;
-        }
-        return "";
-    }
-    readonly property color urgencyColor: notification?.urgency === NotificationUrgency.Critical ? Theme.stCritical
+    readonly property string image: Notifs.imageOf(notification)
+    readonly property string appIcon: Notifs.iconOf(notification)
+    readonly property bool critical: notification?.urgency === NotificationUrgency.Critical
+    // low urgency takes a single quiet line
+    readonly property bool compact: notification?.urgency === NotificationUrgency.Low && buttons.length === 0 && remaining < 0
+    readonly property var buttons: Notifs.buttonsOf(notification)
+    readonly property real iconSize: compact ? 24 : 56
+    readonly property color urgencyColor: critical ? Theme.stCritical
         : notification?.urgency === NotificationUrgency.Low ? Theme.overlay0
         : Theme.accClock
 
     signal closeRequested
     signal activated(var action)
 
-    implicitHeight: content.implicitHeight + 24 + body.depth
+    implicitHeight: content.implicitHeight + (compact ? 14 : 24) + body.depth
 
     HoverHandler {
         id: hover
@@ -47,7 +46,7 @@ Item {
         x: root.slide + root.dragOffset
         width: parent.width
         height: parent.height
-        color: Base16.base01
+        color: root.selected ? Qt.tint(Base16.base01, Qt.alpha(Theme.accClock, 0.16)) : Base16.base01
         radius: 14
         depth: 3
 
@@ -81,18 +80,30 @@ Item {
 
         Rectangle {
             x: 5
-            y: 10
+            y: root.compact ? 7 : 10
             width: 3
-            height: parent.height - 20
+            height: parent.height - 2 * y
             radius: 1.5
             color: root.urgencyColor
+        }
+
+        Rectangle {
+            anchors {
+                fill: parent
+                margins: -1
+            }
+            visible: root.selected
+            radius: 14
+            color: "transparent"
+            border.width: 2
+            border.color: Theme.accClock
         }
 
         ColumnLayout {
             id: content
 
             x: 16
-            y: 12
+            y: root.compact ? 7 : 12
             width: parent.width - 16 - 12
             spacing: 8
 
@@ -102,8 +113,8 @@ Item {
 
                 Item {
                     visible: root.image !== "" || root.appIcon !== ""
-                    Layout.preferredWidth: 56
-                    Layout.preferredHeight: 56
+                    Layout.preferredWidth: root.iconSize
+                    Layout.preferredHeight: root.iconSize
                     Layout.alignment: Qt.AlignTop
 
                     ClippingRectangle {
@@ -116,7 +127,7 @@ Item {
                             anchors.fill: parent
                             source: root.image
                             fillMode: Image.PreserveAspectCrop
-                            asynchronous: true
+                            asynchronous: !String(source).startsWith("image://")
                         }
                     }
 
@@ -132,7 +143,7 @@ Item {
                             bottom: parent.bottom
                             margins: -4
                         }
-                        visible: root.image !== "" && root.appIcon !== ""
+                        visible: !root.compact && root.image !== "" && root.appIcon !== ""
                         implicitSize: 24
                         source: root.appIcon
                     }
@@ -148,16 +159,37 @@ Item {
                         spacing: 8
 
                         Txt {
-                            Layout.fillWidth: true
+                            Layout.fillWidth: !root.compact
+                            Layout.maximumWidth: root.compact ? root.width * 0.5 : Number.POSITIVE_INFINITY
                             text: root.notification?.summary ?? ""
                             textFormat: Text.PlainText
                             elide: Text.ElideRight
-                            font.pixelSize: 15
-                            font.weight: Font.DemiBold
+                            font.pixelSize: root.compact ? 13 : 15
+                            font.weight: root.compact ? Font.Medium : Font.DemiBold
+                            color: root.compact ? Theme.subtext1 : Theme.fg
                         }
 
                         Txt {
-                            text: Notify.ageLabel(Notifs.now - (Notifs.arrivals[root.notification?.id] ?? Notifs.now))
+                            Layout.fillWidth: true
+                            visible: root.compact
+                            text: (root.notification?.body ?? "").replace(/\s+/g, " ")
+                            textFormat: Text.PlainText
+                            elide: Text.ElideRight
+                            font.pixelSize: 13
+                            font.weight: Font.Normal
+                            color: Theme.overlay0
+                        }
+
+                        Txt {
+                            visible: root.critical
+                            text: "\u{F0026} Critical"
+                            font.pixelSize: 12
+                            font.weight: Font.DemiBold
+                            color: Theme.stCritical
+                        }
+
+                        Txt {
+                            text: Notifs.ageOf(root.notification)
                             font.pixelSize: 12
                             color: Theme.overlay0
                         }
@@ -177,7 +209,7 @@ Item {
 
                     Txt {
                         Layout.fillWidth: true
-                        visible: text !== ""
+                        visible: !root.compact && text !== ""
                         text: Notify.sanitizeBody(root.notification?.body ?? "")
                         textFormat: Text.StyledText
                         wrapMode: Text.Wrap
@@ -187,18 +219,41 @@ Item {
                         font.weight: Font.Normal
                         color: Theme.subtext1
                     }
+
+                    Repeater {
+                        model: root.compact ? [] : root.older.slice(0, 4)
+
+                        delegate: Txt {
+                            required property var modelData
+
+                            Layout.fillWidth: true
+                            text: Notify.sanitizeBody(modelData?.body ?? "")
+                            textFormat: Text.StyledText
+                            wrapMode: Text.Wrap
+                            maximumLineCount: 2
+                            elide: Text.ElideRight
+                            font.pixelSize: 13
+                            font.weight: Font.Normal
+                            color: Qt.alpha(Theme.subtext1, 0.7)
+                        }
+                    }
+
+                    Txt {
+                        visible: !root.compact && root.older.length > 4
+                        text: `${root.older.length - 4} more`
+                        font.pixelSize: 12
+                        color: Theme.overlay0
+                    }
                 }
             }
 
             Flow {
                 Layout.fillWidth: true
-                visible: actionRepeater.count > 0
+                visible: root.buttons.length > 0
                 spacing: 6
 
                 Repeater {
-                    id: actionRepeater
-
-                    model: Notifs.actionsOf(root.notification).filter(a => a.identifier !== "default")
+                    model: root.buttons
 
                     delegate: Keycap {
                         required property var modelData

@@ -65,7 +65,7 @@ PanelWindow {
             : percent <= 33 ? "low"
             : percent <= 66 ? "medium"
             : "high";
-        // freebsd: theme icons, the swayosd source with its own icons is a nix store path
+        // openbsd: theme icons, the swayosd source with its own icons is a nix store path
         return Quickshell.iconPath(ctx.kind === "mic" ? `microphone-sensitivity-${state}-symbolic` : `audio-volume-${state}-symbolic`);
     }
 

@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Layouts
-import Quickshell
 import qs.bar
 import qs.theme
 import "Todo.js" as Todo
@@ -129,8 +128,8 @@ ColumnLayout {
             }
             clip: true
             boundsBehavior: Flickable.StopAtBounds
-            model: ScriptModel {
-                values: Todos.sorted
+            model: KeyedModel {
+                items: Todos.sorted
                 objectProp: "id"
             }
 

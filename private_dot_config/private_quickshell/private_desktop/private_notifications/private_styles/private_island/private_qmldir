@@ -1,0 +1,20 @@
+# Quickshell writes qmldir files only for the directories it scans; styles/ is loaded by URL,
+# so this directory's types are listed by hand
+singleton Ink Ink.qml
+Blob Blob.qml
+Blip Blip.qml
+ControlsZone ControlsZone.qml
+Field Field.qml
+Kbd Kbd.qml
+Level Level.qml
+Media Media.qml
+Month Month.qml
+Note Note.qml
+NoteIcon NoteIcon.qml
+NoteLine NoteLine.qml
+NotesZone NotesZone.qml
+PillTitle PillTitle.qml
+Switch Switch.qml
+Task Task.qml
+TimerDial TimerDial.qml
+ToolsZone ToolsZone.qml

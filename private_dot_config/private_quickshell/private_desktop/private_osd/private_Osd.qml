@@ -61,38 +61,71 @@ Scope {
         onTriggered: root.loaded = false
     }
 
-    // freebsd: no /sys/class/leds and evdev is root-only, so the root kbdleds service publishes
-    // the two LED bits (../.system/kbdleds, installed by hand); it also covers hotplug, so no udevadm rescan
+    IpcHandler {
+        target: "osd"
+
+        function popup(kind: string): void {
+            root.show(kind);
+        }
+    }
+
     Led {
         id: capsLed
 
         kind: "caps"
-        path: "/var/run/kbdleds/caps"
     }
 
     Led {
         id: numLed
 
         kind: "num"
-        path: "/var/run/kbdleds/num"
     }
 
-    // ponytail: LED changes raise no event a reader can wait on, so poll
-    Timer {
-        interval: 200
-        repeat: true
-        running: true
-        onTriggered: {
-            capsLed.reload();
-            numLed.reload();
+    Process {
+        id: ledScan
+
+        command: [Tools.leds]
+        // openbsd: the keyboard LEDs are not readable without root, so no lock key popups
+        running: Tools.leds !== ""
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const paths = text.split("\n");
+                const pick = suffix => {
+                    const led = paths.find(p => p.endsWith(suffix));
+                    return led ? `${led}/brightness` : "";
+                };
+                capsLed.path = pick("::capslock");
+                numLed.path = pick("::numlock");
+            }
         }
     }
 
-    IpcHandler {
-        target: "osd"
+    // keyboards come and go
+    Process {
+        command: [Tools.udevadm, "monitor", "--udev", "--subsystem-match=leds"]
+        running: Tools.udevadm !== ""
+        stdout: SplitParser {
+            onRead: line => {
+                if (line.startsWith("UDEV")) rescan.restart();
+            }
+        }
+    }
 
-        function popup(kind: string): void {
-            root.show(kind);
+    Timer {
+        id: rescan
+
+        interval: 500
+        onTriggered: ledScan.running = true
+    }
+
+    // ponytail: LED changes raise no inotify or uevent, so poll
+    Timer {
+        interval: 200
+        repeat: true
+        running: capsLed.path !== "" || numLed.path !== ""
+        onTriggered: {
+            if (capsLed.path) capsLed.reload();
+            if (numLed.path) numLed.reload();
         }
     }
 

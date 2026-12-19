@@ -1,0 +1,8 @@
+# loaded by URL from bar/styles, so listed by hand (see notifications/styles/orrery/qmldir)
+Cards Cards.qml
+HistoryCard HistoryCard.qml
+HistoryChart HistoryChart.qml
+LevelsCard LevelsCard.qml
+MixerCard MixerCard.qml
+PlayerCard PlayerCard.qml
+VpnCard VpnCard.qml

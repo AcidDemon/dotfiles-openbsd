@@ -1,24 +1,24 @@
 #!/bin/sh
-# freebsd: the brightnessctl calls Sys.qml makes, over backlight(8) (brightnessctl is linux-only).
+# openbsd: the brightnessctl calls the shell makes, over wsconsctl display.brightness (the session owns ttyC0)
 #   -m        brightnessctl's machine line: name,class,current,percent,max
-#   set +N%   up, set N%-  down (~/bin/brightness keeps its 5% floor), set N%  absolute, clamped to 5 like it
+#   max       100
+#   set +N%   up, set N%-  down, set N%  absolute; never under 5, like the nixfiles osd limits
 set -u
+cur() { wsconsctl -n display.brightness 2>/dev/null | awk '{ printf "%d", $1 + 0.5 }'; }
 num() { case $1 in '' | *[!0-9]*) echo "qs-brightnessctl: not a number: '$1'" >&2; exit 2 ;; esac; }
+to() { n=$1; [ "$n" -lt 5 ] && n=5; [ "$n" -gt 100 ] && n=100; exec wsconsctl -q display.brightness="$n"; }
+[ "${1:-}" = -q ] && shift
 case "${1:-}" in
--m)
-    v=$(backlight -q 2>/dev/null) || exit 0
-    num "$v"
-    name=$(backlight -i 2>/dev/null | sed -n 's/^Backlight name: //p')
-    echo "${name:-backlight},backlight,$v,$v%,100"
-    exit 0
-    ;;
+-m) v=$(cur); [ -n "$v" ] || exit 0; echo "display,backlight,$v,$v%,100"; exit 0 ;;
+max) echo 100; exit 0 ;;
 set)
     case "${2:-}" in
-    +*%) n=${2#+}; n=${n%\%}; num "$n"; exec "$HOME/bin/brightness" up "$n" ;;
-    *%-) n=${2%\%-}; num "$n"; exec "$HOME/bin/brightness" down "$n" ;;
-    *%) n=${2%\%}; num "$n"; [ "$n" -lt 5 ] && n=5; exec backlight "$n" ;;
+    +*%) n=${2#+}; n=${n%\%}; num "$n"; to $(($(cur) + n)) ;;
+    *%-) n=${2%\%-}; num "$n"; to $(($(cur) - n)) ;;
+    *%+) n=${2%\%+}; num "$n"; to $(($(cur) + n)) ;;
+    *%) n=${2%\%}; num "$n"; to "$n" ;;
     esac
     ;;
 esac
-echo "usage: qs-brightnessctl -m | set +N% | set N%- | set N%" >&2
+echo "usage: qs-brightnessctl -m | max | set +N% | set N%- | set N%" >&2
 exit 2

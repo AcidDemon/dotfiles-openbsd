@@ -1,42 +1,126 @@
 import QtQuick
-import QtQuick.Effects
-import QtQuick.Layouts
 import Quickshell
-import Quickshell.Bluetooth
-import Quickshell.Io
 import Quickshell.Wayland
 import qs.bar
 import qs.theme
 import "Notify.js" as Notify
-import "../bar/Parse.js" as Parse
-import "../theme/Outline.js" as Outline
 
+// What every panel style shares: the filtered entries, the selection, the keys and the controls.
+// A style is an Item in styles/ with `required property var host`. Optional on the style:
+// `closeDuration` (ms its exit needs), `blurRegion`, `keepSelection` (an entry is always selected)
+// and `function keyPressed(event)` returning true for keys it handles before the shared ones.
 PanelWindow {
     id: root
 
-    readonly property real panelWidth: 500
-    // how far the ends curve along the screen edge, and how far into the panel the curve reaches
-    readonly property real flare: 44
-    readonly property real flareDepth: 110
-    readonly property real radius: 30
-    property bool opened: false
-    readonly property bool shown: opened && Notifs.panelOpen
-    property real slide: shown ? 0 : panelWidth + 30
-    property bool nightLightActive: false
-    property bool perAppOpen: false
-    readonly property real expanderWidth: 30
-    // freebsd: pactl sink-inputs (Sys), qs-net and qs-vpn stand in for Pipewire and Networking
-    readonly property var streams: Sys.streams
-    readonly property bool wifiOn: Sys.net?.wifiOn ?? false
-    readonly property string wifiName: Sys.net?.ssid ?? ""
-    readonly property var adapter: Bluetooth.defaultAdapter
-    readonly property var btConnected: Bluetooth.devices.values.filter(d => d.connected)
+    readonly property alias controls: controls
+    readonly property bool closing: !Notifs.panelOpen
+    readonly property int closeDuration: style.item?.closeDuration ?? Theme.animNormal
 
-    readonly property string tunnel: Sys.vpn && Sys.vpn.kind !== "down" ? Sys.vpn.tip : ""
+    // typed anywhere in the panel; a style shows it, the field itself is invisible
+    readonly property alias query: input.text
+    readonly property var entries: Notifs.entries.filter(entry => Notify.matchesEntry(entry, query))
+    // by key, so it survives new arrivals and reordering
+    property string currentKey: ""
+    // where the selection stood last
+    property int place: 0
+    readonly property int current: {
+        const index = entries.findIndex(entry => entry.key === currentKey);
+        if (index >= 0 || entries.length === 0) return index;
+        // dismissed by a click, Enter or its sender: the neighbour takes over, not the top of the list
+        if (isGone()) return Math.min(place, entries.length - 1);
+        return query !== "" || style.item?.keepSelection ? 0 : -1;
+    }
+    readonly property var currentEntry: entries[current] ?? null
 
-    function launch(command) {
-        Sys.launch(["--", ...command]);
+    function close() {
         Notifs.panelOpen = false;
+    }
+
+    function select(entry) {
+        currentKey = entry?.key ?? "";
+    }
+
+    // not a property: that would update later than `current`
+    function isGone() {
+        return currentKey !== "" && !Notifs.entries.some(entry => entry.key === currentKey);
+    }
+
+    function remember() {
+        const entry = entries[current];
+        if (!entry || (entry.key !== currentKey && !isGone())) return;
+        place = current;
+        select(entry);
+    }
+
+    function move(delta) {
+        if (entries.length === 0) return;
+        const from = current < 0 ? (delta > 0 ? -1 : entries.length) : current;
+        select(entries[Math.max(0, Math.min(entries.length - 1, from + delta))]);
+    }
+
+    // what Enter runs: the sender's default, else its first button; null when Enter only dismisses
+    function enterAction(entry) {
+        const actions = Notifs.actionsOf(entry?.newest);
+        return actions.find(a => a.identifier === "default") ?? actions[0] ?? null;
+    }
+
+    function run(entry, action) {
+        if (entry) Notifs.activate(entry.newest, action ?? enterAction(entry));
+    }
+
+    // the selection moves on to the neighbour, so Delete can be pressed again
+    function dismiss(entry) {
+        if (!entry) return;
+        const index = entries.findIndex(e => e.key === entry.key);
+        if (index === current) select(entries[index + 1] ?? entries[index - 1] ?? null);
+        Notifs.dismissEntry(entry);
+    }
+
+    // everything shown: all of it, or what the filter left
+    function clear() {
+        const shown = entries.slice();
+        select(null);
+        for (const entry of shown) Notifs.dismissEntry(entry);
+        input.clear();
+    }
+
+    function setQuery(text) {
+        input.text = text;
+        focusKeys();
+    }
+
+    // back from a style's own text field
+    function focusKeys() {
+        input.forceActiveFocus();
+    }
+
+    function handleKey(event) {
+        const ctrl = event.modifiers & Qt.ControlModifier;
+        const alt = event.modifiers & Qt.AltModifier;
+        const shift = event.modifiers & Qt.ShiftModifier;
+        const digit = event.key >= Qt.Key_1 && event.key <= Qt.Key_9 ? event.key - Qt.Key_1 : -1;
+        const button = digit >= 0 && (alt || query === "") ? Notifs.buttonsOf(currentEntry?.newest)[digit] : undefined;
+
+        event.accepted = true;
+        if (typeof style.item?.keyPressed === "function" && style.item.keyPressed(event)) return;
+        if (event.key === Qt.Key_Escape) {
+            if (query !== "") input.clear();
+            else close();
+        }
+        else if (event.key === Qt.Key_Down || (ctrl && event.key === Qt.Key_J)) move(1);
+        else if (event.key === Qt.Key_Up || (ctrl && event.key === Qt.Key_K)) move(-1);
+        else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) run(currentEntry);
+        else if (event.key === Qt.Key_Delete && shift) clear();
+        else if (event.key === Qt.Key_Delete) dismiss(currentEntry);
+        else if (ctrl && event.key === Qt.Key_D) Notifs.toggleDnd();
+        else if (button) run(currentEntry, button);
+        // the caret is drawn by the style and always at the end
+        else if ([Qt.Key_Tab, Qt.Key_Backtab, Qt.Key_Left, Qt.Key_Right, Qt.Key_Home, Qt.Key_End].includes(event.key)) return;
+        else event.accepted = false;
+    }
+
+    function load(name) {
+        style.setSource(Qt.resolvedUrl(`styles/${name}.qml`), { host: root });
     }
 
     anchors {
@@ -50,418 +134,54 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "qs-notifications"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+    BackgroundEffect.blurRegion: style.item?.blurRegion ?? null
 
+    onScreenChanged: settle.restart()
+    onCurrentChanged: remember()
+    onCurrentEntryChanged: remember()
     Component.onCompleted: {
-        keyboard.forceActiveFocus();
-        opened = true;
+        load(Notifs.styles[Notifs.style] ?? "Classic");
+        focusKeys();
     }
+    Component.onDestruction: Notifs.panelScreen = ""
 
-    Behavior on slide {
-        // no overshoot: the flared ends must never lift off the screen edge
-        NumberAnimation {
-            duration: root.shown ? 380 : 260
-            easing.type: root.shown ? Easing.OutQuint : Easing.InCubic
-        }
-    }
-
+    // a new window names the first screen until the compositor has placed it
     Timer {
-        id: refreshDelay
+        id: settle
 
-        interval: 300
-        onTriggered: statusProc.running = true
+        interval: 120
+        running: true
+        onTriggered: Notifs.panelScreen = root.screen?.name ?? ""
     }
 
-    Process {
-        id: statusProc
-
-        running: true
-        // freebsd: gammastep, no sunsetr user unit
-        command: [Tools.nightlight, "status"]
-        stdout: StdioCollector {
-            onStreamFinished: root.nightLightActive = text.trim() === "active"
-        }
+    Controls {
+        id: controls
     }
 
     MouseArea {
         anchors.fill: parent
-        onClicked: Notifs.panelOpen = false
+        onClicked: root.close()
     }
 
-    Item {
-        id: keyboard
+    TextInput {
+        id: input
 
-        focus: true
-        Keys.onPressed: event => {
-            if (event.key === Qt.Key_Escape) Notifs.panelOpen = false;
-            else if (event.key === Qt.Key_C) Notifs.clearAll();
-            else if (event.key === Qt.Key_D) Notifs.toggleDnd();
-            else return;
-            event.accepted = true;
-        }
+        width: 1
+        height: 1
+        opacity: 0
+        maximumLength: 200
+        Keys.onPressed: event => root.handleKey(event)
     }
 
-    Item {
-        id: sliding
+    Loader {
+        id: style
 
         anchors.fill: parent
-
-        transform: Translate {
-            x: root.slide
-        }
-
-        Item {
-            id: panel
-
-            // the launcher's outline turned to lie against the right edge
-            readonly property var geometry: ({
-                width: height - 2 * root.flare,
-                height: root.panelWidth,
-                flare: root.flare,
-                flareHeight: root.flareDepth
-            })
-
-            anchors {
-                top: parent.top
-                bottom: parent.bottom
-                right: parent.right
-                // the upper curve ends clear of the bar
-                topMargin: Theme.railMarginTop + Theme.railHeight + 8
-                bottomMargin: 10
-            }
-            width: root.panelWidth
-
-            GlassEdge {
-                id: glass
-
-                anchors.fill: parent
-                outline: Outline.side(panel.geometry, 0, 0, root.radius)
-                glowInner: Outline.side(panel.geometry, 8, 8, root.radius - 8)
-                rimInner: Outline.side(panel.geometry, 1.6, 1.6, root.radius - 1.6)
-                shadowX: -6
-            }
-
-            MouseArea {
-                anchors.fill: parent
-                containmentMask: glass.body
-                onClicked: keyboard.forceActiveFocus()
-            }
-
-            ColumnLayout {
-                anchors {
-                    fill: parent
-                    leftMargin: 12
-                    topMargin: root.flare + 14
-                    bottomMargin: root.flare + 12
-                    rightMargin: 12
-                }
-                spacing: 10
-
-                Grid {
-                    id: tiles
-
-                    // fixed: a width derived from the Grid's own size spins forever
-                    readonly property real tileWidth: (root.panelWidth - 24 - columnSpacing) / 2
-
-                    columns: 2
-                    columnSpacing: 10
-                    rowSpacing: 8
-
-                    // Wi-Fi only; a cable shows in the bar's network group
-                    // freebsd: airplane-toggle brings wlan0 up or down through doas; right click scans, as swaync did
-                    QuickTile {
-                        width: tiles.tileWidth
-                        glyph: root.wifiOn ? "󰖩" : "󰖪"
-                        title: "Wi-Fi"
-                        status: !root.wifiOn ? "Off" : root.wifiName || "Not connected"
-                        on: root.wifiOn
-                        onClicked: wifiToggle.running = true
-                        onRightClicked: root.launch([Tools.terminal, "-e", "sh", "-c", "ifconfig wlan0 list scan; read -r _"])
-
-                        Process {
-                            id: wifiToggle
-
-                            command: [Tools.wifiToggle]
-                            onRunningChanged: if (!running) Sys.refreshNet()
-                        }
-                    }
-
-                    // freebsd: no BlueZ, so no adapter and no tile
-                    QuickTile {
-                        width: tiles.tileWidth
-                        visible: root.adapter !== null
-                        enabled: root.adapter !== null
-                        glyph: root.adapter?.enabled ? "󰂯" : "󰂲"
-                        title: "Bluetooth"
-                        status: !root.adapter ? "Unavailable"
-                            : !root.adapter.enabled ? "Off"
-                            : root.btConnected.length === 1 ? root.btConnected[0].name
-                            : root.btConnected.length > 1 ? `${root.btConnected.length} devices`
-                            : "On"
-                        on: root.adapter?.enabled ?? false
-                        onClicked: if (root.adapter) root.adapter.enabled = !root.adapter.enabled
-                        onRightClicked: root.launch([Tools.bluemanManager])
-                    }
-
-                    // freebsd: no NetworkManager, so this shows Sys.vpn (WireGuard, else Tailscale) and qs-vpn-toggle
-                    // drives wg-quick, or Tailscale while /usr/local/etc/wireguard has no configs
-                    QuickTile {
-                        width: tiles.tileWidth
-                        glyph: "󰖂"
-                        title: "VPN"
-                        status: root.tunnel || "Off"
-                        on: root.tunnel !== ""
-                        onClicked: vpnToggle.running = true
-
-                        Process {
-                            id: vpnToggle
-
-                            command: [Tools.vpnToggle]
-                            onExited: Sys.refreshVpn()
-                        }
-                    }
-
-                    QuickTile {
-                        width: tiles.tileWidth
-                        glyph: Notifs.dnd ? "󰂛" : "󰂚"
-                        title: "Do Not Disturb"
-                        status: Notifs.dnd ? "On" : "Off"
-                        on: Notifs.dnd
-                        accent: Base16.muted ? Theme.accClock : Base16.base0E
-                        onClicked: Notifs.toggleDnd()
-                    }
-
-                    QuickTile {
-                        width: tiles.tileWidth
-                        glyph: "󰌵"
-                        title: "Night Light"
-                        status: root.nightLightActive ? "On" : "Off"
-                        on: root.nightLightActive
-                        accent: Base16.base07
-                        onClicked: {
-                            Quickshell.execDetached([Tools.nightlight]);
-                            refreshDelay.restart();
-                        }
-                    }
-
-                    QuickTile {
-                        width: tiles.tileWidth
-                        glyph: "󰹑"
-                        title: "Screenshot"
-                        status: "Select area"
-                        onClicked: root.launch([Tools.screenshot])
-                    }
-                }
-
-                PlasticSlider {
-                    Layout.fillWidth: true
-                    Layout.rightMargin: root.expanderWidth + 8
-                    visible: Sys.backlight !== null
-                    glyph: "󰃟"
-                    accent: Base16.base07
-                    value: (Sys.backlight?.percent ?? 0) / 100
-                    onMoved: value => Sys.setBacklight(Math.round(value * 100))
-                }
-
-                RowLayout {
-                    Layout.fillWidth: true
-                    spacing: 8
-
-                    PlasticSlider {
-                        Layout.fillWidth: true
-                        glyph: Sys.sink?.audio?.muted ? "󰝟" : "󰕾"
-                        accent: Sys.sink?.audio?.muted ? Theme.overlay0 : Base16.base0D
-                        value: Sys.sink?.audio?.volume ?? 0
-                        // freebsd: pactl nodes are plain data, Sys writes them
-                        onMoved: value => {
-                            if (Sys.sink) Sys.setVolume(Sys.sink, value);
-                        }
-                        onGlyphClicked: {
-                            if (Sys.sink) Sys.setMuted(Sys.sink, !Sys.sink.audio.muted);
-                        }
-                    }
-
-                    Item {
-                        Layout.preferredWidth: root.expanderWidth
-                        Layout.preferredHeight: root.expanderWidth
-
-                        Keycap {
-                            anchors.fill: parent
-                            visible: root.streams.length > 0
-                            radius: 8
-                            depth: 3
-                            glyph: root.perAppOpen ? "\u{F0143}" : "\u{F0140}"
-                            glyphSize: 14
-                            active: root.perAppOpen
-                            onClicked: root.perAppOpen = !root.perAppOpen
-                        }
-                    }
-                }
-
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    Layout.rightMargin: root.expanderWidth + 8
-                    visible: root.perAppOpen && root.streams.length > 0
-                    spacing: 6
-
-                    Repeater {
-                        // freebsd: every pactl read brings new stream objects, so the delegates are keyed
-                        // by id (a drag survives) and read the live stream
-                        model: ScriptModel {
-                            values: root.streams
-                            objectProp: "id"
-                        }
-
-                        delegate: PlasticSlider {
-                            required property var modelData
-                            readonly property var stream: Sys.streams.find(s => s.id === modelData.id) ?? modelData
-
-                            Layout.fillWidth: true
-                            implicitHeight: 30
-                            glyph: stream.audio.muted ? "󰝟" : "󰕾"
-                            label: stream.properties["application.name"] ?? stream.description ?? stream.name
-                            accent: stream.audio.muted ? Theme.overlay0 : Theme.sapphire
-                            value: stream.audio.volume
-                            onMoved: value => Sys.setVolume(stream, value)
-                            onGlyphClicked: Sys.setMuted(stream, !stream.audio.muted)
-                        }
-                    }
-
-                    Keycap {
-                        Layout.alignment: Qt.AlignRight
-                        implicitHeight: 28
-                        radius: 8
-                        depth: 3
-                        label: "Open mixer"
-                        labelSize: 12
-                        onClicked: root.launch([Tools.pwvucontrol])
-                    }
-                }
-
-                MediaCard {
-                    Layout.fillWidth: true
-                    visible: Sys.player !== null
-                }
-
-                RowLayout {
-                    Layout.fillWidth: true
-                    Layout.topMargin: 4
-                    spacing: 8
-
-                    Txt {
-                        Layout.fillWidth: true
-                        text: "Notifications"
-                        font.pixelSize: 18
-                        font.weight: Font.DemiBold
-                    }
-
-                    Keycap {
-                        implicitHeight: 32
-                        radius: 9
-                        depth: 3
-                        label: "Clear All"
-                        onClicked: Notifs.clearAll()
-                    }
-                }
-
-                Plastic {
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    Layout.minimumHeight: 100
-                    color: Theme.crust
-                    radius: 14
-                    recessed: true
-                    depth: 0
-
-                    Flickable {
-                        id: flick
-
-                        readonly property bool overflows: contentHeight > height + 1
-
-                        anchors {
-                            fill: parent
-                            margins: 8
-                        }
-                        clip: true
-                        boundsBehavior: Flickable.StopAtBounds
-                        contentWidth: width
-                        contentHeight: list.implicitHeight
-
-                        ColumnLayout {
-                            id: list
-
-                            width: parent.width
-                            spacing: 10
-
-                            Repeater {
-                                model: ScriptModel {
-                                    values: Notifs.groups
-                                    objectProp: "key"
-                                }
-
-                                delegate: NotificationGroup {
-                                    required property var modelData
-
-                                    Layout.fillWidth: true
-                                    groupKey: modelData.key
-                                }
-                            }
-                        }
-                    }
-
-                    // more below: the list fades out at the bottom edge
-                    Rectangle {
-                        anchors {
-                            left: parent.left
-                            right: parent.right
-                            bottom: parent.bottom
-                            margins: 2
-                        }
-                        height: 48
-                        radius: 12
-                        opacity: flick.overflows && !flick.atYEnd ? 1 : 0
-                        gradient: Gradient {
-                            GradientStop { position: 0; color: Qt.alpha(Theme.crust, 0) }
-                            GradientStop { position: 1; color: Theme.crust }
-                        }
-
-                        Behavior on opacity {
-                            NumberAnimation { duration: Theme.animFast }
-                        }
-                    }
-
-                    Rectangle {
-                        x: parent.width - 6
-                        y: 8 + (flick.height - height) * (flick.contentY / Math.max(1, flick.contentHeight - flick.height))
-                        visible: flick.overflows
-                        width: 3
-                        height: Math.max(24, flick.height * flick.height / Math.max(1, flick.contentHeight))
-                        radius: 1.5
-                        color: Theme.fg
-                        opacity: flick.moving || listHover.hovered ? 0.45 : 0.15
-
-                        Behavior on opacity {
-                            NumberAnimation { duration: Theme.animNormal }
-                        }
-                    }
-
-                    HoverHandler {
-                        id: listHover
-                    }
-
-                    Txt {
-                        anchors.centerIn: parent
-                        visible: Notifs.count === 0
-                        text: "No notifications"
-                        color: Theme.fgDim
-                    }
-                }
-
-                ToolDock {
-                    Layout.fillWidth: true
-                    Layout.topMargin: 2
-                    onReleaseFocus: keyboard.forceActiveFocus()
-                }
-            }
+        // a style that fails to load would leave an invisible window holding the keyboard
+        onStatusChanged: {
+            if (status !== Loader.Error) return;
+            if (source.toString().endsWith("/Classic.qml")) root.close();
+            else root.load("Classic");
         }
     }
 }

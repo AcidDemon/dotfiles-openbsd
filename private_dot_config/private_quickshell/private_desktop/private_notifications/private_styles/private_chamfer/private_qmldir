@@ -1,0 +1,19 @@
+# Quickshell writes qmldir files only for the directories it scans; styles/ is loaded by URL,
+# so this directory's types are listed by hand
+singleton Look Look.qml
+Brackets Brackets.qml
+Drop Drop.qml
+Edges Edges.qml
+Key Key.qml
+Meter Meter.qml
+Outline Outline.qml
+Picture Picture.qml
+Rig Rig.qml
+Shadow Shadow.qml
+Slab Slab.qml
+SlabCast SlabCast.qml
+SlabEye SlabEye.qml
+SlabPlane SlabPlane.qml
+Tag Tag.qml
+Wire Wire.qml
+Word Word.qml

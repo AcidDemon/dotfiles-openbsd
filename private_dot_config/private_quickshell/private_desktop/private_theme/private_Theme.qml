@@ -48,23 +48,24 @@ Singleton {
     readonly property color cardBorder: Base16.base02
     readonly property color menuBg: Qt.alpha(Base16.base00, 0.96)
 
+    // neighbours in the bar have to differ in every theme: sky, sapphire and base0C are nearly the same in many
     // muted themes keep only the system accent (accClock, accWorkspace); every other widget is neutral
     readonly property color accPower: Base16.muted ? muteTone : Base16.base0E
     readonly property color accWorkspace: Base16.base0D
     readonly property color accMedia: Base16.muted ? muteTone : Base16.base0B
     readonly property color accWindow: Base16.muted ? muteTone : pink
     readonly property color accCpu: Base16.muted ? muteTone : Base16.base0B
-    readonly property color accMemory: Base16.muted ? muteTone : Base16.base07
+    readonly property color accMemory: Base16.muted ? muteTone : Base16.base0E
     readonly property color accTemp: Base16.muted ? muteTone : Base16.base09
-    readonly property color accWifi: Base16.muted ? muteTone : sapphire
-    readonly property color accBacklight: Base16.muted ? muteTone : Base16.base0A
-    readonly property color accVolume: Base16.muted ? muteTone : sky
+    readonly property color accWifi: Base16.muted ? muteTone : Base16.base0D
+    readonly property color accBacklight: Base16.muted ? muteTone : Base16.base09
+    readonly property color accVolume: Base16.muted ? muteTone : Base16.base0A
     readonly property color accMic: Base16.muted ? muteTone : pink
-    readonly property color accBattery: Base16.muted ? muteTone : Base16.base0C
+    readonly property color accBattery: Base16.muted ? muteTone : Base16.base0B
     readonly property color accIdle: Base16.muted ? muteTone : Base16.base0E
     readonly property color accClock: Base16.base0D
 
-    readonly property color vpnWireguard: Base16.muted ? muteTone : Base16.base06
+    readonly property color vpnWireguard: Base16.muted ? muteTone : Base16.base09
     readonly property color vpnTailscale: Base16.muted ? muteTone : Base16.base0B
 
     readonly property color stWarning: Base16.base0A

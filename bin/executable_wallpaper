@@ -37,11 +37,11 @@ choice_file() {
     printf '%s/%s\n' "$choices" "$(printf %s "$1" | tr / %)"
 }
 
-# freebsd: one realpath for the whole pool instead of one per file; a missing pool is empty
+# openbsd: realpath takes one file at a time; a missing pool is empty
 list_pool() {
     [ -d "$1" ] || return 0
     find -L "$1" -maxdepth 1 -type f \
-        \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' \) -exec realpath {} + | sort
+        \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' \) -exec realpath {} \; | sort
 }
 
 choose() {

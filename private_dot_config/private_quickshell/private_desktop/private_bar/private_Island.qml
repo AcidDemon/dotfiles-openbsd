@@ -10,16 +10,29 @@ Item {
 
     // never wider than this, so it stays centred without touching the groups beside it
     property real maxWidth: 600
-    property var note: null
+    property string screenName: ""
+    // the island notification style draws the pill's shape itself: this one is only its content
+    property bool bare: false
+    // that style's hub stands in for the pill
+    property bool covered: false
+    // the style's cards, see charts/Cards; none in the island notification style
+    property var cards: null
+    readonly property var note: Notifs.note
     readonly property var player: Sys.player
     readonly property bool playing: player?.isPlaying ?? false
     readonly property string track: [player?.trackArtist, player?.trackTitle].filter(Boolean).join(" — ")
-    readonly property string kind: note ? "note" : track !== "" ? "media" : ""
+    readonly property string kind: note && Notifs.style !== "island" ? "note" : track !== "" ? "media" : ""
     readonly property bool shown: kind !== "" && maxWidth > 120
+    readonly property bool holdsCard: true
+    // off while a notification shows
+    readonly property Component panel: kind === "media" ? cards?.media ?? null : null
 
     implicitHeight: Theme.pillHeight
     implicitWidth: shown ? Math.min(maxWidth, content.implicitWidth + 28) : 0
     opacity: shown ? 1 : 0
+
+    Component.onCompleted: if (!bare) Notifs.islands = Notifs.islands.concat(root)
+    Component.onDestruction: if (!bare) Notifs.islands = Notifs.islands.filter(island => island !== root)
 
     Behavior on implicitWidth {
         NumberAnimation { duration: Theme.animNormal; easing.type: Easing.OutCubic }
@@ -29,30 +42,12 @@ Item {
         NumberAnimation { duration: Theme.animNormal }
     }
 
-    Connections {
-        target: Notifs
-
-        function onPopupsChanged() {
-            const newest = Notifs.popups[0] ?? null;
-            if (newest && newest !== root.note) {
-                root.note = newest;
-                noteTimer.restart();
-            }
-        }
-    }
-
-    Timer {
-        id: noteTimer
-
-        interval: 4000
-        onTriggered: root.note = null
-    }
-
     Rectangle {
         anchors.fill: parent
+        visible: !root.covered
         radius: height / 2
-        color: Theme.islandFill
-        border.width: 1
+        color: root.bare ? "transparent" : Theme.islandFill
+        border.width: root.bare ? 0 : 1
         border.color: Qt.alpha("white", 0.08)
         clip: true
 
@@ -84,35 +79,19 @@ Item {
                 color: root.kind === "media" && !root.playing ? Theme.fgDim : Theme.fg
             }
 
-            // a small level meter that dances while music plays
-            Row {
+            LevelMeter {
                 visible: root.kind === "media"
-                spacing: 2
+                playing: root.playing
+            }
+        }
 
-                Repeater {
-                    model: [9, 17, 12, 19, 8, 15]
-
-                    delegate: Rectangle {
-                        id: bar
-
-                        required property int modelData
-                        required property int index
-
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: 3
-                        height: root.playing ? modelData : 4
-                        radius: 1.5
-                        color: root.playing ? Theme.accMedia : Theme.fgDim
-
-                        SequentialAnimation on height {
-                            running: root.playing && root.kind === "media"
-                            loops: Animation.Infinite
-
-                            NumberAnimation { to: 4 + (bar.modelData * 7 % 13); duration: 260 + bar.index * 47; easing.type: Easing.InOutSine }
-                            NumberAnimation { to: bar.modelData; duration: 240 + bar.index * 31; easing.type: Easing.InOutSine }
-                        }
-                    }
-                }
+        HoverHandler {
+            enabled: root.cards !== null
+            onHoveredChanged: {
+                const card = root.QsWindow.window?.card;
+                if (!card) return;
+                if (hovered) card.enter(root);
+                else card.leave(root);
             }
         }
 

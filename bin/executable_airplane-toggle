@@ -1,19 +1,14 @@
 #!/bin/sh
-# Toggle Wi-Fi, for the airplane key (f11) on the EliteBook 845 G8.
+# Toggle Wi-Fi: the airplane key and the quickshell Wi-Fi tile.
 #
-# That key produces no evdev event at all -- confirmed with wev, which sees
-# nothing when it is pressed, unlike f1/f12 which emit plain F1/F12. It is an
-# HP-specific ACPI hotkey, so it can only be driven from a devd rule (if
-# acpi_hp surfaces the notify) or from an ordinary niri keybind.
-#
-# Requires passwordless doas for exactly these two commands. They are called by
-# absolute path because doas matches cmd against argv[0] as typed, and the
-# quickshell Wi-Fi tile runs this without a tty to type a password into:
-#   permit nopass acid as root cmd /sbin/ifconfig args wlan0 up
-#   permit nopass acid as root cmd /sbin/ifconfig args wlan0 down
+# openbsd: the first interface in the wlan group. The tile runs this without a tty, so it needs
+# nopass rules, matched on the absolute path:
+#   permit nopass <user> as root cmd /sbin/ifconfig args iwx0 up
+#   permit nopass <user> as root cmd /sbin/ifconfig args iwx0 down
 set -eu
 
-IFACE="${IFACE:-wlan0}"
+IFACE=${IFACE:-$(ifconfig wlan 2>/dev/null | sed -n 's/^\([a-z][a-z0-9]*\): .*/\1/p' | head -n1)}
+[ -n "$IFACE" ] || { echo "airplane-toggle: no wlan interface" >&2; exit 1; }
 
 notify() {
     # 2>/dev/null: outside a session there is no D-Bus and notify-send is noisy.
@@ -21,10 +16,10 @@ notify() {
     logger -t airplane-toggle "$1: $2"
 }
 
-if ifconfig "$IFACE" 2>/dev/null | grep -qE 'flags=[0-9]+<UP'; then
-    doas /sbin/ifconfig "$IFACE" down
+if ifconfig "$IFACE" 2>/dev/null | grep -qE 'flags=[0-9a-f]+<UP'; then
+    doas -n /sbin/ifconfig "$IFACE" down
     notify "Wi-Fi" "off ($IFACE down)"
 else
-    doas /sbin/ifconfig "$IFACE" up
+    doas -n /sbin/ifconfig "$IFACE" up
     notify "Wi-Fi" "on ($IFACE up)"
 fi

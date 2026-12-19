@@ -9,6 +9,10 @@ ColumnLayout {
 
     required property var modelData
     property bool expanded: false
+    readonly property bool roomy: QsWindow.window?.roomy ?? false
+    readonly property real pad: roomy ? 18 : 8
+    readonly property bool lit: hover.hovered && modelData.enabled
+    readonly property color ink: roomy && lit ? Theme.onAccent : modelData.enabled ? Theme.fg : Theme.fgDim
 
     signal activated
 
@@ -25,10 +29,10 @@ ColumnLayout {
     Rectangle {
         visible: !root.modelData.isSeparator
         Layout.fillWidth: true
-        implicitWidth: row.implicitWidth + 16
-        implicitHeight: row.implicitHeight + 8
-        radius: 8
-        color: hover.hovered && root.modelData.enabled ? Theme.pillHover : "transparent"
+        implicitWidth: row.implicitWidth + 2 * root.pad
+        implicitHeight: root.roomy ? 42 : row.implicitHeight + 8
+        radius: root.QsWindow.window?.joined ? 13 : root.roomy ? 21 : 8
+        color: !root.lit ? "transparent" : root.roomy ? Theme.accClock : Theme.pillHover
 
         Behavior on color {
             ColorAnimation { duration: Theme.animFast }
@@ -37,8 +41,8 @@ ColumnLayout {
         RowLayout {
             id: row
 
-            x: 8
-            width: parent.width - 16
+            x: root.pad
+            width: parent.width - 2 * root.pad
             anchors.verticalCenter: parent.verticalCenter
             spacing: 8
 
@@ -46,6 +50,7 @@ ColumnLayout {
                 visible: root.modelData.buttonType !== QsMenuButtonType.None
                 size: 14
                 text: root.modelData.checkState === Qt.Checked ? "󰄲" : "󰄱"
+                color: root.roomy ? root.ink : Theme.fg
             }
 
             IconImage {
@@ -58,14 +63,16 @@ ColumnLayout {
                 Layout.fillWidth: true
                 text: root.modelData.text.replace(/_(?=\S)/, "")
                 textFormat: Text.PlainText
-                font.pixelSize: 14
-                color: root.modelData.enabled ? Theme.fg : Theme.fgDim
+                elide: Text.ElideRight
+                font.pixelSize: root.roomy ? 16 : 14
+                color: root.ink
             }
 
             Glyph {
                 visible: root.modelData.hasChildren
                 size: 14
                 text: root.expanded ? "󰅀" : "󰅂"
+                color: root.roomy ? root.ink : Theme.fg
             }
         }
 

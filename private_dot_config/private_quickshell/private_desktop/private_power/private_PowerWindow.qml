@@ -9,17 +9,18 @@ import qs.theme
 PanelWindow {
     id: root
 
+    required property ShellScreen modelData
     property int focusIndex: -1
     // both directions animate, so moving between tiles shows one shrinking while the next grows
     readonly property int motion: 380
     readonly property real gridMargin: 230
     readonly property color accent: Base16.muted ? Base16.base0D : Base16.base0E
     readonly property color tile: mix(Base16.base00, Base16.muted ? Base16.base03 : Base16.base0E, 0.12)
-    // freebsd: no suspend or hibernate tiles, the firmware has no S3 and no S4BIOS (hw.acpi.supported_sleep_state=S4 S5)
-    // ponytail: fixed for this laptop; template on hw.acpi.supported_sleep_state if a host with S3 shows up
     readonly property var actions: [
         { name: "lock", text: "Lock", key: Qt.Key_L },
         { name: "logout", text: "Logout", key: Qt.Key_E },
+        { name: "suspend", text: "Suspend", key: Qt.Key_U },
+        { name: "hibernate", text: "Hibernate", key: Qt.Key_H },
         { name: "reboot", text: "Reboot", key: Qt.Key_R },
         { name: "shutdown", text: "Shutdown", key: Qt.Key_S }
     ]
@@ -33,6 +34,7 @@ PanelWindow {
         Power.run(name);
     }
 
+    screen: modelData
     anchors {
         top: true
         bottom: true

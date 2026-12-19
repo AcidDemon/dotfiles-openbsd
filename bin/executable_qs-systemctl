@@ -1,11 +1,17 @@
 #!/bin/sh
 # stands in for systemctl behind Tools.systemctl, only the calls the shell makes
+# openbsd: apmd suspends (zzz) and hibernates (ZZZ); shutdown needs these nopass rules in /etc/doas.conf:
+#   permit nopass <user> as root cmd /sbin/shutdown args -r now
+#   permit nopass <user> as root cmd /sbin/shutdown args -p now
+set -u
 case "$*" in
+    suspend) exec zzz ;;
+    hibernate) exec ZZZ ;;
     reboot) flag=-r ;;
     poweroff) flag=-p ;;
-    # the night light here is gammastep (no sunsetr package), started and stopped by qs-nightlight
+    # the night light is gammastep until sunsetr is ported, started and stopped by qs-nightlight
     "--user is-active sunsetr.service") pgrep -qx gammastep && echo active || { echo inactive; exit 3; }; exit ;;
+    "--user is-active --quiet qs-lock.service") exec pgrep -qf "quickshell -p $HOME/.config/quickshell/desktop/lock.qml" ;;
     *) echo "qs-systemctl: unsupported: $*" >&2; exit 1 ;;
 esac
-# no tty under execDetached, so this needs the nopass rules for /sbin/shutdown in doas.conf
 doas -n /sbin/shutdown "$flag" now || notify-send -u critical "Power" "doas refused /sbin/shutdown $flag now"

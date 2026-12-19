@@ -5,6 +5,8 @@ import qs.theme
 Pill {
     id: root
 
+    // the style's cards, see charts/Cards
+    required property var cards
     readonly property var player: Sys.player
     readonly property string playerName: player?.desktopEntry || (player?.identity ?? "").toLowerCase()
     readonly property string status: {
@@ -18,9 +20,11 @@ Pill {
 
     // the track itself shows in the island in the middle of the bar
     Cell {
+        readonly property bool holdsCard: true
+
         padLeft: 12
         padRight: 6
-        tip: `${root.playerName} · ${root.status}\n${root.player?.trackArtist ?? ""} — ${root.player?.trackTitle ?? ""}`
+        panel: root.player ? root.cards.media : null
         onScrolled: steps => steps > 0 ? root.player.next() : root.player.previous()
 
         Glyph {

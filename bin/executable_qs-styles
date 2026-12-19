@@ -1,0 +1,5 @@
+#!/bin/sh
+case "${1:-toggle}" in
+    toggle | spin) exec quickshell --config desktop ipc call styles "${1:-toggle}" ;;
+    *) echo "usage: qs-styles [spin]" >&2; exit 2 ;;
+esac

@@ -67,6 +67,10 @@ Scope {
         return [];
     }
     property string calcResult: ""
+    // full clipboard entries for previews, by cliphist id: image file urls and texts up to 16 KiB
+    property var clipImages: ({})
+    property var clipTexts: ({})
+    property var decodeQueue: []
 
     readonly property var items: {
         switch (mode) {
@@ -134,6 +138,21 @@ Scope {
         }
     }
 
+    // queues a clip entry for clipImages or clipTexts; decoding runs one entry at a time
+    function decode(item) {
+        if (item?.kind !== "clip") return;
+        const kind = Match.clipKind(item) === "images" ? "image" : "text";
+        if (item.key in (kind === "image" ? clipImages : clipTexts) || decodeQueue.some(job => job.id === item.key)) return;
+        decodeQueue = decodeQueue.concat([{ kind, id: item.key }]);
+        nextDecode();
+    }
+
+    function nextDecode() {
+        if (decodeProc.running || decodeQueue.length === 0) return;
+        decodeProc.job = decodeQueue[0];
+        decodeProc.exec([Tools.clipDecode, decodeProc.job.kind, decodeProc.job.id]);
+    }
+
     onModeChanged: {
         windowFilter = "";
         clipFilter = "all";
@@ -172,6 +191,26 @@ Scope {
         command: [Tools.cliphist, "list"]
         stdout: StdioCollector {
             onStreamFinished: root.clipboardItems = Match.clipboardItems(text)
+        }
+    }
+
+    Process {
+        id: decodeProc
+
+        property var job: null
+
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const job = decodeProc.job;
+                if (job.kind === "image") {
+                    const path = text.trim();
+                    root.clipImages = Object.assign({}, root.clipImages, { [job.id]: path ? `file://${path}` : "" });
+                } else {
+                    root.clipTexts = Object.assign({}, root.clipTexts, { [job.id]: text });
+                }
+                root.decodeQueue = root.decodeQueue.slice(1);
+                Qt.callLater(root.nextDecode);
+            }
         }
     }
 

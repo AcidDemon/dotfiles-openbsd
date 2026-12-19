@@ -36,6 +36,9 @@ Singleton {
         } else if (event.WindowOpenedOrChanged) {
             const window = event.WindowOpenedOrChanged.window;
             windows = windows.filter(w => w.id !== window.id).concat(window);
+        } else if (event.WindowLayoutsChanged) {
+            const layouts = new Map(event.WindowLayoutsChanged.changes);
+            windows = windows.map(w => layouts.has(w.id) ? Object.assign({}, w, { layout: layouts.get(w.id) }) : w);
         } else if (event.WindowClosed) {
             windows = windows.filter(w => w.id !== event.WindowClosed.id);
         } else if (event.WorkspaceActiveWindowChanged) {

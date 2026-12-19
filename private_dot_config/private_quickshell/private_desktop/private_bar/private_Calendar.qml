@@ -9,15 +9,24 @@ Item {
     property int mode: 0
     property int offset: 0
     required property date today
+    // a larger month with a disc on today; the year stays small to fit the screen
+    property bool roomy: false
+    // without its own heading and margins, the weeks first
+    property bool bare: false
+    readonly property bool quiet: roomy || Theme.light || Base16.muted
+    readonly property bool big: roomy && mode === 0
 
     readonly property var deLocale: Qt.locale("de_DE")
-    readonly property int cellWidth: 28
-    readonly property int cellHeight: 22
+    readonly property int cellWidth: big ? 46 : 28
+    readonly property int cellHeight: big ? 40 : 22
+    readonly property int padX: bare ? 0 : roomy ? 22 : 10
+    readonly property int padY: bare ? 0 : roomy ? 16 : 8
     readonly property int monthIndex: today.getFullYear() * 12 + today.getMonth() + offset
     readonly property int shownYear: mode === 1 ? today.getFullYear() + offset : Math.floor(monthIndex / 12)
 
     component Label: Txt {
-        font.pixelSize: 14
+        font.pixelSize: root.big ? 16 : 14
+        renderType: root.bare ? Text.QtRendering : Text.NativeRendering
         horizontalAlignment: Text.AlignHCenter
     }
 
@@ -27,12 +36,15 @@ Item {
         required property int year
         required property int month
         property bool withYear: false
+        // the grid starts with the week before when the 1st is a Monday
+        readonly property int lead: new Date(year, month, 1).getDay() === 1 ? 1 : 0
         readonly property int weeks: Math.ceil((((new Date(year, month, 1).getDay() + 6) % 7) + new Date(year, month + 1, 0).getDate()) / 7)
 
         spacing: 2
 
         Label {
             Layout.fillWidth: true
+            visible: !root.bare || !block.withYear
             text: root.deLocale.monthName(block.month) + (block.withYear ? ` ${block.year}` : "")
             color: Base16.muted ? Theme.accClock : Base16.base07
             font.bold: true
@@ -40,6 +52,7 @@ Item {
 
         RowLayout {
             spacing: 8
+            layoutDirection: root.bare ? Qt.RightToLeft : Qt.LeftToRight
 
             ColumnLayout {
                 spacing: 0
@@ -55,7 +68,7 @@ Item {
                         required property var model
 
                         text: model.shortName.replace(".", "")
-                        color: Theme.light || Base16.muted ? Theme.fgDim : Base16.base0A
+                        color: root.quiet ? Theme.fgDim : Base16.base0A
                         font.bold: true
                     }
                 }
@@ -80,16 +93,26 @@ Item {
 
                         opacity: model.month === grid.month ? 1 : 0
                         text: model.day
-                        color: isToday ? Base16.base0D : Theme.fg
+                        color: !isToday ? Theme.fg : root.big ? Theme.onAccent : Base16.base0D
                         font.bold: isToday
-                        font.underline: isToday
+                        font.underline: isToday && !root.big
+
+                        Rectangle {
+                            visible: root.big && parent.isToday
+                            z: -1
+                            anchors.centerIn: parent
+                            width: 38
+                            height: 38
+                            radius: root.bare ? 11 : 19
+                            color: Theme.accClock
+                        }
                     }
                 }
             }
 
             WeekNumberColumn {
                 Layout.alignment: Qt.AlignBottom
-                Layout.preferredWidth: 44
+                Layout.preferredWidth: root.big ? 52 : 44
                 Layout.preferredHeight: 6 * root.cellHeight
                 month: block.month
                 year: block.year
@@ -101,23 +124,23 @@ Item {
                     required property var model
                     required property int index
 
-                    opacity: index < block.weeks ? 1 : 0
+                    opacity: index >= block.lead && index < block.lead + block.weeks ? 1 : 0
                     text: "KW" + model.weekNumber
-                    color: Theme.light || Base16.muted ? Theme.fgDim : Base16.base0C
+                    color: root.quiet ? Theme.fgDim : Base16.base0C
                     font.bold: true
                 }
             }
         }
     }
 
-    implicitWidth: (mode === 1 ? yearView.implicitWidth : monthView.implicitWidth) + 20
-    implicitHeight: (mode === 1 ? yearView.implicitHeight : monthView.implicitHeight) + 16
+    implicitWidth: (mode === 1 ? yearView.implicitWidth : monthView.implicitWidth) + 2 * padX
+    implicitHeight: (mode === 1 ? yearView.implicitHeight : monthView.implicitHeight) + 2 * padY
 
     MonthBlock {
         id: monthView
 
-        x: 10
-        y: 8
+        x: root.padX
+        y: root.padY
         visible: root.mode === 0
         year: Math.floor(root.monthIndex / 12)
         month: ((root.monthIndex % 12) + 12) % 12
@@ -127,13 +150,14 @@ Item {
     ColumnLayout {
         id: yearView
 
-        x: 10
-        y: 8
+        x: root.padX
+        y: root.padY
         visible: root.mode === 1
         spacing: 6
 
         Label {
             Layout.fillWidth: true
+            visible: !root.bare
             text: root.shownYear
             color: Base16.muted ? Theme.accClock : Base16.base07
             font.bold: true

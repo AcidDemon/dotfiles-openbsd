@@ -1,0 +1,41 @@
+#!/bin/sh
+# openbsd: the two nmcli queries Net.qml makes, answered from route, ifconfig and resolv.conf
+#   -t -f GENERAL.DEVICE,... device show       the uplink and the wlan interface
+#   -t -e no -f IN-USE,DEVICE,FREQ,SIGNAL,SSID device wifi list   the joined network
+set -u
+w=$(ifconfig wlan 2>/dev/null | sed -n 's/^\([a-z][a-z0-9]*\): .*/\1/p' | head -n1)
+up=$(route -n get -inet default 2>/dev/null | awk '$1 == "interface:" { print $2 }')
+gw=$(route -n get -inet default 2>/dev/null | awk '$1 == "gateway:" { print $2 }')
+join() { ifconfig "$1" 2>/dev/null | sed -n 's/.*ieee80211: join \(.*\) chan \([0-9]*\) bssid [^ ]* \([0-9]*\)%.*/\1|\2|\3/p' | sed 's/^"\(.*\)"|/\1|/'; }
+case "$*" in
+*"device show")
+    for i in $(printf '%s\n' "$up" "$w" | awk 'NF && !seen[$0]++'); do
+        echo "GENERAL.DEVICE:$i"
+        if [ "$i" = "$w" ]; then
+            echo "GENERAL.TYPE:wifi"
+            echo "GENERAL.CONNECTION:$(join "$i" | cut -d'|' -f1)"
+        else
+            echo "GENERAL.TYPE:ethernet"
+            echo "GENERAL.CONNECTION:$i"
+        fi
+        ifconfig "$i" 2>/dev/null | awk '
+            $1 == "inet" { m = $4; sub(/^0x/, "", m); b = 0
+                for (k = 1; k <= length(m); k++) { d = index("0123456789abcdef", substr(m, k, 1)) - 1; while (d) { b += d % 2; d = int(d / 2) } }
+                print "IP4.ADDRESS[" ++n4 "]:" $2 "/" b }
+            $1 == "inet6" && $2 !~ /^fe80/ { a = $2; sub(/%.*/, "", a); p = $0; sub(/.*prefixlen /, "", p); print "IP6.ADDRESS[" ++n6 "]:" a "/" (p + 0) }'
+        if [ "$i" = "$up" ]; then
+            echo "IP4.GATEWAY:$gw"
+            echo "IP4.ROUTE[1]:dst = 0.0.0.0/0, nh = $gw, mt = 0"
+            awk '$1 == "nameserver" { print "IP4.DNS[" ++n "]:" $2 }' /etc/resolv.conf
+        fi
+    done
+    ;;
+*"wifi list"*)
+    [ -n "$w" ] || exit 0
+    j=$(join "$w"); [ -n "$j" ] || exit 0
+    ch=$(echo "$j" | cut -d'|' -f2)
+    if [ "$ch" -le 14 ]; then mhz=$((2407 + 5 * ch)); else mhz=$((5000 + 5 * ch)); fi
+    echo "*:$w:$mhz:$(echo "$j" | cut -d'|' -f3):$(echo "$j" | cut -d'|' -f1)"
+    ;;
+*) echo "qs-nmcli: unsupported: $*" >&2; exit 1 ;;
+esac

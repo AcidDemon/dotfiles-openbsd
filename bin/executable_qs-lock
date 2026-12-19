@@ -1,3 +1,6 @@
 #!/bin/sh
-# one locker at most (lockf -t 0 gives up at once), detached into its own session so restarting the shell cannot kill it
-exec daemon lockf -kst 0 "${XDG_RUNTIME_DIR:-$HOME}/qs-lock.lock" quickshell -p "$HOME/.config/quickshell/desktop/lock.qml"
+# one locker at most; started detached by the shell or niri, so restarting the shell cannot kill it
+# ponytail: pgrep then exec can race two presses within a few ms, and the second locker exits on the lock it cannot take
+qml=$HOME/.config/quickshell/desktop/lock.qml
+pgrep -qf "quickshell -p $qml" && exit 0
+exec quickshell -p "$qml"

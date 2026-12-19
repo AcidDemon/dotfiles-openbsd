@@ -1,0 +1,7 @@
+#!/bin/sh
+# openbsd: tailscaled's socket is root-only, so the shell's tailscale calls go through doas.
+# Needs in /etc/doas.conf:
+#   permit nopass <user> as root cmd /usr/local/bin/tailscale args status --json
+#   permit nopass <user> as root cmd /usr/local/bin/tailscale args up
+#   permit nopass <user> as root cmd /usr/local/bin/tailscale args down
+exec doas -n /usr/local/bin/tailscale "$@"

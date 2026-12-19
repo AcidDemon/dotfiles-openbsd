@@ -56,6 +56,7 @@ Item {
         property int wheelRest: 0
 
         anchors.fill: parent
+        containmentMask: root.containmentMask
         acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
 
         onPressed: event => root.pressed(event.button)

@@ -6,6 +6,8 @@ import "Parse.js" as Parse
 Pill {
     id: root
 
+    // the style's cards, see charts/Cards
+    required property var cards
     readonly property var sink: Sys.sink
     readonly property var source: Sys.source
     readonly property int volume: Math.round((sink?.audio?.volume ?? 0) * 100)
@@ -14,19 +16,21 @@ Pill {
     readonly property bool micMuted: source?.audio?.muted ?? false
     readonly property string formFactor: {
         const props = sink?.properties ?? {};
-        // freebsd: pulseaudio spells these with underscores
-        return props["device.form_factor"] ?? props["device.icon_name"] ?? "";
+        return props["device.form-factor"] ?? props["device.icon-name"] ?? "";
     }
     readonly property var backlight: Sys.backlight
 
     animated: false
 
     Drawer {
-        open: root.hovered
+        // also while the levels card is up, or the drawer would close under it
+        open: root.hovered || root.cards.host.wanted && root.cards.host.panel === root.cards.levels
 
         Cell {
+            readonly property bool holdsCard: true
+
             visible: root.backlight !== null
-            tip: `${root.backlight?.device ?? ""} · ${root.backlight?.percent ?? 0}%`
+            panel: root.cards.levels
             onScrolled: steps => Sys.stepBacklight(steps)
 
             Glyph {
@@ -39,11 +43,10 @@ Pill {
         Sep { visible: root.backlight !== null }
 
         Cell {
-            tip: !root.source ? "no audio source"
-                : root.micMuted ? `mic muted · input ${root.micVolume}%`
-                : `mic live · input ${root.micVolume}%`
-            // freebsd: pactl nodes are plain data, Sys writes them
-            onClicked: if (root.source) Sys.setMuted(root.source, !root.micMuted)
+            readonly property bool holdsCard: true
+
+            panel: root.cards.levels
+            onClicked: if (root.source) root.source.audio.muted = !root.micMuted
 
             Glyph {
                 text: !root.source ? "󰍮" : root.micMuted ? "󰍭" : "󰍬"
@@ -58,13 +61,15 @@ Pill {
     }
 
     Cell {
-        tip: `${root.sink?.description ?? ""} · ${root.volume}%`
+        readonly property bool holdsCard: true
+
+        panel: root.cards.levels
         onClicked: button => {
             if (button === Qt.MiddleButton) Quickshell.execDetached([Tools.pavucontrol]);
-            else if (button === Qt.LeftButton && root.sink) Sys.setMuted(root.sink, !root.muted);
+            else if (button === Qt.LeftButton && root.sink) root.sink.audio.muted = !root.muted;
         }
         onScrolled: steps => {
-            if (root.sink) Sys.setVolume(root.sink, Math.max(0, Math.min(1, root.sink.audio.volume + steps * 0.05)));
+            if (root.sink) root.sink.audio.volume = Math.max(0, Math.min(1, root.sink.audio.volume + steps * 0.05));
         }
 
         Glyph {

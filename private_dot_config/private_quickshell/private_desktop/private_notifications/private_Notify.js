@@ -16,6 +16,27 @@ function groupByApp(notifications) {
     return groups;
 }
 
+// one entry per sender: same app, same summary, same urgency level. Newest first in and within
+// a level, critical on top, low at the end. The key stays while messages come and go.
+function entriesOf(notifications) {
+    const levels = { critical: [], normal: [], low: [] };
+    for (const n of notifications) {
+        const level = n.urgency === 2 ? "critical" : n.urgency === 0 ? "low" : "normal";
+        const app = n.desktopEntry || n.appName;
+        const key = [level, app, n.summary].join("\n");
+        const entry = levels[level].find(e => e.key === key);
+        if (entry) entry.items.push(n);
+        else levels[level].push({ key, level, app, name: n.appName, newest: n, items: [n] });
+    }
+    return levels.critical.concat(levels.normal, levels.low);
+}
+
+// every typed word has to appear somewhere in the entry
+function matchesEntry(entry, query) {
+    const text = [entry.name].concat(entry.items.map(n => `${n.summary} ${n.body}`)).join(" ").toLowerCase();
+    return query.toLowerCase().split(/\s+/).filter(Boolean).every(word => text.includes(word));
+}
+
 function ageLabel(milliseconds) {
     const minutes = Math.floor(milliseconds / 60000);
     if (minutes < 1) return "Now";

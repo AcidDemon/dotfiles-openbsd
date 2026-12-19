@@ -25,7 +25,7 @@ Scope {
     Timer {
         id: unload
 
-        interval: 320
+        interval: (panel.item?.closeDuration ?? 260) + 60
         onTriggered: root.loaded = false
     }
 
@@ -43,9 +43,20 @@ Scope {
         function clearAll(): void {
             Notifs.clearAll();
         }
+
+        // applies the next time the panel or a popup opens
+        function setStyle(name: string): void {
+            Notifs.setStyle(name);
+        }
+
+        function getStyle(): string {
+            return Notifs.style;
+        }
     }
 
     LazyLoader {
+        id: panel
+
         active: root.loaded
 
         CenterWindow {}

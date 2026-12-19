@@ -32,6 +32,14 @@ Singleton {
         phase = "paused";
     }
 
+    // more time for a countdown that is under way
+    function add(milliseconds) {
+        if (phase === "idle") return;
+        durationMs += milliseconds;
+        remainingMs += milliseconds;
+        endsAt += milliseconds;
+    }
+
     function stop() {
         phase = "idle";
         remainingMs = durationMs;

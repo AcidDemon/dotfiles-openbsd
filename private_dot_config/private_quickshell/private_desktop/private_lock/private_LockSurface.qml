@@ -13,15 +13,7 @@ Item {
     required property var ctx
     readonly property real cx: width / 2
     readonly property real cy: height / 2
-    // freebsd: own copy of Sys.player, Sys would start every bar poller and a pipewire client (no server here) inside the locker
-    readonly property var player: {
-        const players = Mpris.players.values;
-        const isProxy = p => p.dbusName.endsWith(".playerctld");
-        const proxy = players.find(p => isProxy(p) && p.identity);
-        if (proxy) return proxy;
-        const real = players.filter(p => !isProxy(p));
-        return real.find(p => p.isPlaying) ?? real[0] ?? null;
-    }
+    readonly property var player: Sys.player
     readonly property string subtext0: Base16.subtext0
     readonly property color accent: Base16.muted ? Base16.base0D : Base16.base0E
     readonly property color good: Base16.muted ? Theme.muteTone : Base16.base0B
@@ -29,7 +21,7 @@ Item {
     // clock and date size against the old hyprlock layout; offsets grow with it
     readonly property real clockScale: 1.3
 
-    opacity: shown && !state.unlocking ? 1 : 0
+    opacity: shown && !root.ctx.unlocking ? 1 : 0
 
     Component.onCompleted: {
         shown = true;

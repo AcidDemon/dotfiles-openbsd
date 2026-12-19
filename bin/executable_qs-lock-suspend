@@ -1,0 +1,5 @@
+#!/bin/sh
+# lock first, so the machine wakes up locked
+"$HOME/bin/qs-lock" &
+sleep 1
+exec "$HOME/bin/qs-systemctl" suspend
