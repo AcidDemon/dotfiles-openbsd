@@ -1,0 +1,21 @@
+OpenBSD has no SCHED_FIFO; mlockall is limited by the daemon login class.
+
+Index: src/daemon.c
+--- src/daemon.c.orig
++++ src/daemon.c
+@@ -622,6 +622,7 @@
+ 	setvbuf(stdout, NULL, _IOLBF, 0);
+ 	setvbuf(stderr, NULL, _IOLBF, 0);
+ 
++#ifndef __OpenBSD__
+ 	if (sched_getparam(0, &sp)) {
+ 		perror("sched_getparam");
+ 		exit(-1);
+@@ -637,6 +638,7 @@
+ 		perror("mlockall");
+ 		exit(-1);
+ 	}
++#endif
+ 
+ 	evloop_add_fd(ipcfd);
+ 

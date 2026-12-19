@@ -1,0 +1,6 @@
+#	NEMO: GENERIC.MP plus vkbd(4), the userland-fed keyboard for keyd
+
+include "arch/amd64/conf/GENERIC.MP"
+
+vkbd0		at root
+wskbd*		at vkbd? mux 1

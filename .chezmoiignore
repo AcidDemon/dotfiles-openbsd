@@ -106,4 +106,5 @@ README.md
 
 # repo-only, like README.md above: without this chezmoi deploys it to ~
 assets
+kernel
 ports

@@ -1,0 +1,6 @@
+keyd remaps keys on any keyboard: tap/hold overloads, layers, macros
+and per-application bindings, configured in /etc/keyd/*.conf.
+
+This port reads keyboards through wscons(4) and sends the remapped keys
+through vkbd(4), which is not in the stock kernel: it needs a kernel
+built with the vkbd patch.

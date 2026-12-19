@@ -1,0 +1,55 @@
+--- sys/conf/files
++++ sys/conf/files
+@@ -1124,3 +1124,8 @@
+ file lib/libz/zopenbsd.c		ppp_deflate | ipsec | crypto | ddb
+ file lib/libz/trees.c			ppp_deflate | ipsec | crypto | ddb
+ file lib/libz/compress.c		ppp_deflate | ipsec | crypto | ddb
++
++# userland-fed keyboard
++device	vkbd: wskbddev
++attach	vkbd at root
++file	dev/vkbd.c			vkbd	needs-flag
+--- sys/kern/init_main.c
++++ sys/kern/init_main.c
+@@ -102,6 +102,7 @@
+ #include "mpath.h"
+ #include "vscsi.h"
+ #include "softraid.h"
++#include "vkbd.h"
+ 
+ const char	copyright[] =
+ "Copyright (c) 1982, 1986, 1989, 1991, 1993\n"
+@@ -455,6 +456,9 @@
+ #if NSOFTRAID > 0
+ 	config_rootfound("softraid", NULL);
+ #endif
++#if NVKBD > 0
++	config_rootfound("vkbd", NULL);
++#endif
+ 
+ 	/* Configure root/swap devices */
+ 	diskconf();
+--- sys/arch/amd64/amd64/conf.c
++++ sys/arch/amd64/amd64/conf.c
+@@ -137,6 +137,14 @@
+ #include "uhid.h"
+ #include "fido.h"
+ #include "ujoy.h"
++#include "vkbd.h"
++cdev_decl(vkbd);
++#define cdev_vkbd_init(c,n) { \
++	dev_init(c,n,open), dev_init(c,n,close), \
++	(dev_type_read((*))) enodev, (dev_type_write((*))) enodev, \
++	dev_init(c,n,ioctl), (dev_type_stop((*))) enodev, \
++	0, (dev_type_mmap((*))) enodev, \
++	0, 0, dev_init(c,n,kqfilter) }
+ #include "ugen.h"
+ #include "ulpt.h"
+ #include "ucom.h"
+@@ -284,6 +292,7 @@
+ 	cdev_pppx_init(NPPPX,pppac),	/* 99: PPP Access Concentrator */
+ 	cdev_ujoy_init(NUJOY,ujoy),	/* 100: USB joystick/gamecontroller */
+ 	cdev_psp_init(NPSP,psp),	/* 101: PSP */
++	cdev_vkbd_init(NVKBD,vkbd),	/* 102: vkbd(4) key input */
+ };
+ int	nchrdev = nitems(cdevsw);
