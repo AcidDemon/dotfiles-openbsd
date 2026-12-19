@@ -1,7 +1,7 @@
 //@ pragma UseQApplication
 import QtQuick
 import Quickshell
-import Quickshell.Services.Pam
+import Quickshell.Io
 import Quickshell.Wayland
 import qs.lock
 
@@ -17,10 +17,10 @@ ShellRoot {
     property bool capsLock: false
 
     function submit() {
-        if (pam.active || password === "") return;
+        if (auth.running || password === "") return;
         failed = false;
         status = "";
-        pam.start();
+        auth.running = true;
     }
 
     // freebsd: no caps-lock led in sysfs, so it is read off the typed letter (shift inverts caps)
@@ -29,34 +29,24 @@ ShellRoot {
         else if (event.text.toUpperCase() !== event.text.toLowerCase()) capsLock = (event.text === event.text.toUpperCase()) !== !!(event.modifiers & Qt.ShiftModifier);
     }
 
-    PamContext {
-        id: pam
+    // openbsd: no PAM. The quickshell port ships a setgid auth helper that checks
+    // the password with BSD Auth, as swaylock does; it reads one line and exits 0 or 1.
+    Process {
+        id: auth
 
-        // freebsd: no quickshell-lock service, reuse the unix-selfauth stack (setuid helper, as hyprlock).
-        // 0.3.1 wants <configDirectory>/<config> to exist, then calls pam_start(config), which searches /usr/local/etc/pam.d
-        configDirectory: "/usr/local/etc/pam.d"
-        config: "unix-selfauth"
+        command: ["/usr/local/libexec/quickshell-bsdauth"]
+        stdinEnabled: true
 
-        onResponseRequiredChanged: {
-            if (responseRequired) respond(root.password);
-        }
-        onMessageChanged: {
-            if (message && !responseRequired) root.status = message;
-        }
-        onCompleted: result => {
-            if (result === PamResult.Success) {
+        onStarted: write(root.password + "\n")
+        onExited: exitCode => {
+            if (exitCode === 0) {
                 root.unlocking = true;
                 unlockTimer.start();
                 return;
             }
             root.attempts += 1;
             root.failed = true;
-            root.status = `Authentication failed (${root.attempts})`;
-            root.password = "";
-        }
-        onError: error => {
-            root.failed = true;
-            root.status = `Authentication error: ${PamError.toString(error)}`;
+            root.status = exitCode === 1 ? `Authentication failed (${root.attempts})` : "Authentication error";
             root.password = "";
         }
     }
