@@ -240,11 +240,8 @@ if [ "$SHOW_DISK" = "1" ]; then
     if [ "$STORAGE_SHOWN" = "0" ]; then
         echo -e "  $(label "Storage:")"
         if [ "$(uname -s)" = "OpenBSD" ]; then
-            # one FFS partition per mount point, as the installer lays them out
+            # each FFS mount is its own disklabel partition with its own size
             mount -t ffs | awk '{print $3}' | while read -r mp; do
-                case "$mp" in
-                    /usr/ports*|/usr/src*|/usr/obj*|/usr/xenocara*|/usr/xobj*) continue ;;
-                esac
                 show_mount "$mp" "    " ""
             done
         else

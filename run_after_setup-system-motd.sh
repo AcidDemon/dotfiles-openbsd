@@ -29,6 +29,19 @@ case "$(uname -s)" in
         ;;
 esac
 
+# generate-motd.sh is bash, and figlet draws the banner
+missing=""
+for p in bash figlet; do
+    command -v "$p" >/dev/null 2>&1 || missing="$missing $p"
+done
+if [ -n "$missing" ]; then
+    echo "motd: installing$missing"
+    case "$(uname -s)" in
+        FreeBSD) doas pkg install -y $missing ;;
+        OpenBSD) doas pkg_add $missing ;;
+    esac
+fi
+
 hooked=1
 for zf in $PROFILES; do
     [ -f "$zf" ] && grep -q "profile.d/motd.sh" "$zf" || hooked=0
