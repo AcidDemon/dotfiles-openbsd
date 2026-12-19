@@ -11,7 +11,7 @@ RESET='\033[0m'
 
 # Configuration defaults
 FIGLET_FONT="${FIGLET_FONT:-Poison}"
-HOSTNAME_TEXT="${HOSTNAME_TEXT:-$(hostname)}"
+HOSTNAME_TEXT="${HOSTNAME_TEXT:-$(hostname -s)}"
 SHOW_VERSION="${SHOW_VERSION:-1}"
 SHOW_SYSTEM_LOAD="${SHOW_SYSTEM_LOAD:-1}"
 SHOW_MEMORY="${SHOW_MEMORY:-1}"
@@ -63,7 +63,10 @@ if [ "$SHOW_VERSION" = "1" ]; then
     else
         echo -e "  $(label "System:") $(uname -s) $(uname -r)"
     fi
-    echo -e "  $(label "Kernel:") $(uname -r)"
+    case "$(uname -s)" in
+        OpenBSD) echo -e "  $(label "Kernel:") $(uname -v)" ;;
+        *)       echo -e "  $(label "Kernel:") $(uname -r)" ;;
+    esac
     echo ""
 fi
 
@@ -103,13 +106,16 @@ if [ "$SHOW_MEMORY" = "1" ]; then
         MEM_INFO=$(free -h | awk 'NR==2{print $3"/"$2}')
         MEM_PERCENT=$(free | awk 'NR==2{printf "%.0f", $3*100/$2}')
     else
-        # FreeBSD fallback using sysctl
+        # BSD fallback using sysctl; free counts inactive pages too, as top(1) does
         total_mem=$(sysctl -n hw.physmem 2>/dev/null || echo 0)
         if [ "$total_mem" -gt 0 ]; then
-            page_size=$(sysctl -n vm.stats.vm.v_page_size)
-            free_pages=$(sysctl -n vm.stats.vm.v_free_count)
-            inactive_pages=$(sysctl -n vm.stats.vm.v_inactive_count)
-            free_mem=$(( (free_pages + inactive_pages) * page_size ))
+            page_size=$(sysctl -n hw.pagesize)
+            if [ "$(uname -s)" = "OpenBSD" ]; then
+                free_pages=$(vmstat -s | awk '/ pages (free|inactive)$/ {n += $1} END {print n + 0}')
+            else
+                free_pages=$(( $(sysctl -n vm.stats.vm.v_free_count) + $(sysctl -n vm.stats.vm.v_inactive_count) ))
+            fi
+            free_mem=$(( free_pages * page_size ))
             used_mem=$(( total_mem - free_mem ))
             MEM_PERCENT=$(( used_mem * 100 / total_mem ))
 
@@ -233,14 +239,24 @@ if [ "$SHOW_DISK" = "1" ]; then
 
     if [ "$STORAGE_SHOWN" = "0" ]; then
         echo -e "  $(label "Storage:")"
-        show_mount "/" "    " ""
+        if [ "$(uname -s)" = "OpenBSD" ]; then
+            # one FFS partition per mount point, as the installer lays them out
+            mount -t ffs | awk '{print $3}' | while read -r mp; do
+                case "$mp" in
+                    /usr/ports*|/usr/src*|/usr/obj*|/usr/xenocara*|/usr/xobj*) continue ;;
+                esac
+                show_mount "$mp" "    " ""
+            done
+        else
+            show_mount "/" "    " ""
+        fi
     fi
 fi
 
 echo ""
 
 # Active Users
-USERS=$(who | cut -d' ' -f1 | sort -u | wc -l)
+USERS=$(who | cut -d' ' -f1 | sort -u | wc -l | tr -d ' ')
 if [ "$USERS" -gt 0 ]; then
     echo -e "  $(label "Active users:") $USERS"
     echo ""

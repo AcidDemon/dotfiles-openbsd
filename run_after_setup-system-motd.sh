@@ -7,29 +7,45 @@
 # doas password.
 set -e
 
-# generate-motd.sh reads FreeBSD's sysctls and ZFS, and OpenBSD neither reads
-# profile.d nor keeps /etc/motd static: rc rewrites its kernel line at boot.
-[ "$(uname -s)" = "FreeBSD" ] || {
-    echo "motd: not FreeBSD, skipping."
-    exit 0
-}
-
 GEN=/usr/local/bin/generate-motd.sh
 HOOK=/usr/local/etc/profile.d/motd.sh
 SRC="$HOME/bin/generate-motd.sh"
 
-if cmp -s "$SRC" "$GEN" && [ -x "$HOOK" ] && [ ! -s /etc/motd ]; then
+# OpenBSD's sshd ships with PrintMotd no, and rc rewrites /etc/motd's kernel
+# line at boot anyway, so the static motd is only silenced on FreeBSD. ksh
+# reads /etc/profile, and the zsh package only /etc/zprofile.
+case "$(uname -s)" in
+    FreeBSD)
+        SILENCE_MOTD=1
+        PROFILES="/etc/zprofile /usr/local/etc/zprofile"
+        ;;
+    OpenBSD)
+        SILENCE_MOTD=0
+        PROFILES="/etc/zprofile /etc/profile"
+        ;;
+    *)
+        echo "motd: not FreeBSD or OpenBSD, skipping."
+        exit 0
+        ;;
+esac
+
+hooked=1
+for zf in $PROFILES; do
+    [ -f "$zf" ] && grep -q "profile.d/motd.sh" "$zf" || hooked=0
+done
+
+if cmp -s "$SRC" "$GEN" && [ -x "$HOOK" ] && [ "$hooked" = 1 ] &&
+    { [ "$SILENCE_MOTD" = 0 ] || [ ! -s /etc/motd ]; }; then
     exit 0
 fi
 
-if [ ! -f /etc/motd.orig ] && [ -s /etc/motd ]; then
-    echo "motd: backing up /etc/motd to /etc/motd.orig"
-    doas cp /etc/motd /etc/motd.orig
-fi
-
-if [ -s /etc/motd ]; then
+if [ "$SILENCE_MOTD" = 1 ] && [ -s /etc/motd ]; then
+    if [ ! -f /etc/motd.orig ]; then
+        echo "motd: backing up /etc/motd to /etc/motd.orig"
+        doas cp /etc/motd /etc/motd.orig
+    fi
     echo "motd: silencing static /etc/motd"
-    doas truncate -s 0 /etc/motd
+    doas cp /dev/null /etc/motd
 fi
 
 if ! cmp -s "$SRC" "$GEN"; then
@@ -39,7 +55,8 @@ if ! cmp -s "$SRC" "$GEN"; then
 fi
 
 # the hourly cron job predates the login hook
-if [ -f /etc/crontab ] && grep -q "generate-motd.sh" /etc/crontab; then
+if [ "$(uname -s)" = "FreeBSD" ] && [ -f /etc/crontab ] &&
+    grep -q "generate-motd.sh" /etc/crontab; then
     echo "motd: removing hourly cron job"
     doas sed -i '' '/generate-motd.sh/d' /etc/crontab
 fi
@@ -55,7 +72,7 @@ EOF
     doas chmod 755 "$HOOK"
 fi
 
-for zf in /etc/zprofile /usr/local/etc/zprofile; do
+for zf in $PROFILES; do
     if [ ! -f "$zf" ] || ! grep -q "profile.d/motd.sh" "$zf"; then
         echo "motd: hooking $zf"
         doas tee -a "$zf" >/dev/null <<'EOF'
