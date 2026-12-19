@@ -13,11 +13,11 @@
 [".local/share/qutebrowser/qtwebengine_dictionaries/en-US-10-2.bdic"]
     type = "file"
     url = "https://chromium.googlesource.com/chromium/deps/hunspell_dictionaries/+/00f6e69c905b30fdf701cdcef6a517582d7e0028/en-US-10-2.bdic?format=TEXT"
-    filter.command = "base64"
-    filter.args = ["-d"]
+    filter.command = "openssl"
+    filter.args = ["base64", "-d", "-A"]
 
 [".local/share/qutebrowser/qtwebengine_dictionaries/de-DE-3-1.bdic"]
     type = "file"
     url = "https://chromium.googlesource.com/chromium/deps/hunspell_dictionaries/+/00f6e69c905b30fdf701cdcef6a517582d7e0028/de-DE-3-1.bdic?format=TEXT"
-    filter.command = "base64"
-    filter.args = ["-d"]
+    filter.command = "openssl"
+    filter.args = ["base64", "-d", "-A"]
