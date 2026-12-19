@@ -133,10 +133,10 @@ _osc7_cwd
 
 # --- 7. HELPER FUNCTIONS ---
 # Atuin shortcuts
-hs()  { atuin search "$@" | grep --color=auto "$@"; }
+hs()  { atuin search "$@" | grep "$@"; }
 hsg() {
   if atuin search --help 2>/dev/null | grep -q -- '--filter-mode'; then
-    atuin search --filter-mode global "$@" | grep --color=auto "$@"
+    atuin search --filter-mode global "$@" | grep "$@"
   else
     ATUIN_FILTER_MODE=global atuin search "$@"
   fi

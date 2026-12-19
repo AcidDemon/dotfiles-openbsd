@@ -5,6 +5,31 @@
     exact = true
     include = ["*.ttf"]
 
+# quickshell's fonts; OpenBSD packages neither of these nerd-font flavors, nor Archivo
+[".local/share/fonts/JetBrainsMono"]
+    type = "archive"
+    url = "https://github.com/ryanoasis/nerd-fonts/releases/download/v3.5.1/JetBrainsMono.tar.xz"
+    exact = true
+    include = ["*.ttf"]
+
+[".local/share/fonts/GeistMono"]
+    type = "archive"
+    url = "https://github.com/ryanoasis/nerd-fonts/releases/download/v3.5.1/GeistMono.tar.xz"
+    exact = true
+    include = ["*.otf", "*.ttf"]
+
+[".local/share/fonts/Archivo/Archivo[wdth,wght].ttf"]
+    type = "file"
+    url = "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/archivo/Archivo%5Bwdth,wght%5D.ttf"
+
+[".local/share/fonts/Archivo/Archivo-Italic[wdth,wght].ttf"]
+    type = "file"
+    url = "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/archivo/Archivo-Italic%5Bwdth,wght%5D.ttf"
+
+[".local/share/fonts/Archivo/ArchivoBlack-Regular.ttf"]
+    type = "file"
+    url = "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/archivoblack/ArchivoBlack-Regular.ttf"
+
 [".local/share/zsh/plugins/fzf-tab"]
     type = "archive"
     url = "https://github.com/Aloxaf/fzf-tab/archive/refs/tags/v1.3.0.tar.gz"

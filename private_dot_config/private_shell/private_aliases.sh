@@ -20,8 +20,12 @@ alias lsd='eza -l --only-dirs --group-directories-first --icons=auto'
 alias l1='eza -1 --group-directories-first --icons=auto'
 
 alias rg='rg --hidden --glob "!**/.direnv/**"'
-alias grep='grep --color=auto'
-alias grepr='grep -R --color=auto --exclude-dir=.direnv --exclude-dir=.git'
+if echo | grep --color=auto '' >/dev/null 2>&1; then
+  alias grep='grep --color=auto'
+  alias grepr='grep -R --color=auto --exclude-dir=.direnv --exclude-dir=.git'
+else
+  alias grepr='grep -R'
+fi
 alias bat='bat --paging=never'
 alias cat='bat --style=plain --paging=never'
 alias fzfb='fzf --preview "bat --color always --style numbers, changes {}"'
