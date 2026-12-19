@@ -1,0 +1,24 @@
+Index: src/core/logging.cpp
+--- src/core/logging.cpp.orig
++++ src/core/logging.cpp
+@@ -32,8 +32,19 @@
+ #include <sys/sendfile.h>
+ #include <sys/types.h>
+ #endif
+-#ifdef __FreeBSD__
++#if defined(__FreeBSD__) || defined(__OpenBSD__)
+ #include <unistd.h>
++#endif
++#ifdef __OpenBSD__
++namespace {
++// No memfd_create(2): an unlinked shm_mkstemp(3) object is the same thing here.
++int memfd_create(const char* /*name*/, unsigned int /*flags*/) {
++	char path[] = "/tmp/quickshell.XXXXXXXXXX";
++	auto fd = shm_mkstemp(path);
++	if (fd != -1) shm_unlink(path);
++	return fd;
++}
++} // namespace
+ #endif
+ 
+ #include "instanceinfo.hpp"

@@ -1,0 +1,6 @@
+#!/bin/sh
+# cage's own client while the greeter runs. On SIGTERM cage waits for this
+# process without signalling it, so it has to end by itself once the greeter
+# is gone, or SDDM waits 5 s and kills cage.
+until pgrep -u sddm -x sddm-greeter-qt6 >/dev/null; do sleep 0.2; done
+while pgrep -u sddm -x sddm-greeter-qt6 >/dev/null; do sleep 0.2; done

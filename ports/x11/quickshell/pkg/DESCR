@@ -1,0 +1,3 @@
+Quickshell is a toolkit for building status bars, widgets, lockscreens
+and other desktop components using QtQuick. It can be used alongside
+Wayland compositors such as niri, sway or Hyprland.

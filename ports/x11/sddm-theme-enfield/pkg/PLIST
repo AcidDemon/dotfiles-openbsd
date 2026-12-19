@@ -1,0 +1,9 @@
+share/sddm/themes/enfield/
+share/sddm/themes/enfield/BackgroundVideo.qml
+share/sddm/themes/enfield/Main.qml
+share/sddm/themes/enfield/bg.mp4
+share/sddm/themes/enfield/font/
+share/sddm/themes/enfield/font/.gitkeep
+share/sddm/themes/enfield/font/Orbitron-VariableFont_wght.ttf
+share/sddm/themes/enfield/metadata.desktop
+share/sddm/themes/enfield/theme.conf

@@ -1,0 +1,11 @@
+--- src/daemon/CMakeLists.txt
++++ src/daemon/CMakeLists.txt
+@@ -68,6 +68,8 @@ target_link_libraries(sddm
+                       ${LIBXCB_LIBRARIES})
+ if(PAM_FOUND)
+     target_link_libraries(sddm ${PAM_LIBRARIES})
++elseif("${CMAKE_SYSTEM_NAME}" STREQUAL "OpenBSD")
++    # crypt(3) is in libc
+ else()
+     target_link_libraries(sddm crypt)
+ endif()

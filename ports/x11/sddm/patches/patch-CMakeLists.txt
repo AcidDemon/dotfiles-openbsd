@@ -1,0 +1,24 @@
+--- CMakeLists.txt
++++ CMakeLists.txt
+@@ -61,8 +61,10 @@ include(FeatureSummary)
+ # PKG-CONFIG
+ find_package(PkgConfig)
+ 
+-# PAM
+-find_package(PAM REQUIRED)
++# PAM; OpenBSD authenticates through BSD Auth instead
++if(NOT CMAKE_SYSTEM_NAME STREQUAL "OpenBSD")
++    find_package(PAM REQUIRED)
++endif()
+ 
+ # XAU
+ pkg_check_modules(LIBXAU REQUIRED "xau")
+@@ -154,7 +156,7 @@ if (NOT ELOGIND_FOUND AND NOT SYSTEMD_FOUND)
+     # Set the VT on which sddm will normally appear, and the
+     # commands for shutdown and reboot. On FreeBSD, there are
+     # normally more getty's running than on Linux.
+-    if("${CMAKE_SYSTEM_NAME}" STREQUAL "FreeBSD")
++    if("${CMAKE_SYSTEM_NAME}" STREQUAL "FreeBSD" OR "${CMAKE_SYSTEM_NAME}" STREQUAL "OpenBSD")
+         set(HALT_COMMAND "/sbin/shutdown -p now")
+     else()
+         set(HALT_COMMAND "/sbin/shutdown -h -P now")

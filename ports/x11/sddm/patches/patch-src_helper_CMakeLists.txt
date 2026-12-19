@@ -1,0 +1,36 @@
+--- src/helper/CMakeLists.txt
++++ src/helper/CMakeLists.txt
+@@ -23,11 +23,18 @@ set(HELPER_SOURCES
+ 
+ list(APPEND HELPER_SOURCES ${CMAKE_SOURCE_DIR}/src/common/VirtualTerminal.cpp)
+ 
+-set(HELPER_SOURCES
+-    ${HELPER_SOURCES}
+-    backend/PamHandle.cpp
+-    backend/PamBackend.cpp
+-)
++if("${CMAKE_SYSTEM_NAME}" STREQUAL "OpenBSD")
++    set(HELPER_SOURCES
++        ${HELPER_SOURCES}
++        backend/BsdAuthBackend.cpp
++    )
++else()
++    set(HELPER_SOURCES
++        ${HELPER_SOURCES}
++        backend/PamHandle.cpp
++        backend/PamBackend.cpp
++    )
++endif()
+ 
+ add_executable(sddm-helper ${HELPER_SOURCES})
+ target_link_libraries(sddm-helper
+@@ -49,6 +56,9 @@ endif()
+ 
+ if(PAM_FOUND)
+     target_link_libraries(sddm-helper ${PAM_LIBRARIES})
++elseif("${CMAKE_SYSTEM_NAME}" STREQUAL "OpenBSD")
++    # BSD Auth and setusercontext() are in libc, login(3) and logwtmp(3) in libutil
++    target_link_libraries(sddm-helper util)
+ else()
+     target_link_libraries(sddm-helper crypt)
+ endif()

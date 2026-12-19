@@ -1,0 +1,10 @@
+@bin bin/zoxide
+@man man/man1/zoxide-add.1
+@man man/man1/zoxide-import.1
+@man man/man1/zoxide-init.1
+@man man/man1/zoxide-query.1
+@man man/man1/zoxide-remove.1
+@man man/man1/zoxide.1
+share/zsh/
+share/zsh/site-functions/
+share/zsh/site-functions/_zoxide

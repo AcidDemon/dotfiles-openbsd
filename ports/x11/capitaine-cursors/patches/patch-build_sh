@@ -1,0 +1,26 @@
+Inkscape 1.x dropped -z and -e and takes only whole pixel sizes; base ln has
+no -r, and the aliases sit in the same directory anyway.
+
+--- build.sh.orig
++++ build.sh
+@@ -106,10 +106,11 @@
+   variant="$2"
+   size=$(echo "$SVG_DIM*$1" | bc)
+   dpi=$(echo "$SVG_DPI*$1" | bc)
++  size=${size%.*} dpi=${dpi%.*} # Inkscape 1.x wants integers.
+ 
+   mkdir -p "$BUILD_DIR/$variant/$name"
+   find "$SRC/svg/$variant" -name "*.svg" -type f \
+-      -exec sh -c 'inkscape -z -e "$1/$2/$3/$(basename ${0%.svg}).png" -w $4 -h $4 -d $5 $0' {} "$BUILD_DIR" "$variant" "$name" "$size" "$dpi" \;
++      -exec sh -c 'inkscape -o "$1/$2/$3/$(basename ${0%.svg}).png" -w $4 -h $4 -d $5 $0' {} "$BUILD_DIR" "$variant" "$name" "$size" "$dpi" \;
+ }
+ 
+ # Assembles rendered PNGs into a cursor distribution.
+@@ -151,7 +152,7 @@
+ 
+     if [ -e "$to" ]; then continue; fi
+ 
+-    ln -sr "$from" "$to"
++    ln -s "$from" "$to"
+   done < "$ALIASES"
+   popd > /dev/null || return 1

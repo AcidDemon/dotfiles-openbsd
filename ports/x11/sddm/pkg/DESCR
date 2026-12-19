@@ -1,0 +1,3 @@
+SDDM is a display manager for X11 and Wayland whose login screen is written
+in QML. This build authenticates through BSD Auth and starts its greeter
+under weston.

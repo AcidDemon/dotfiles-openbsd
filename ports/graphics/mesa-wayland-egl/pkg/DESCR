@@ -1,0 +1,7 @@
+OpenBSD's Mesa (xenocara) builds libEGL without the Wayland platform,
+so OpenGL clients such as kitty or Qt Quick fail under a Wayland
+compositor. This package builds libEGL from the same xenocara source
+with the Wayland platform added and installs it into
+lib/mesa-wayland, next to the system copy. It uses the installed
+xenocara drivers (libgallium_dri). Point clients at it with
+LD_LIBRARY_PATH=${LOCALBASE}/lib/mesa-wayland.

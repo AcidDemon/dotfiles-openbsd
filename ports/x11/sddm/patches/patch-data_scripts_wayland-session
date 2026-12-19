@@ -1,0 +1,15 @@
+--- data/scripts/wayland-session
++++ data/scripts/wayland-session
+@@ -46,4 +46,12 @@ esac
+ # Restore user shell setting that may have been clobbered by setting environment
+ export SHELL=$SDDM_USER_SHELL
+ 
++# The greeter's compositor still holds the display when this starts; a
++# compositor started now gets EACCES on every modeset.
++n=0
++while pgrep -u sddm >/dev/null && [ $n -lt 100 ]; do
++    sleep 0.1
++    n=$((n + 1))
++done
++
+ exec $@
