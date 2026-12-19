@@ -1,0 +1,26 @@
+{{- $id := . -}}
+return {
+  "goolord/alpha-nvim",
+  config = function()
+          local alpha = require("alpha")
+          local dashboard = require("alpha.themes.dashboard")
+          -- any key of alpha_headers.lua; sharp needs a Nerd Font
+          dashboard.section.header.val = require("alpha_headers").sharp
+          dashboard.section.buttons.val = {
+              dashboard.button("n", " " .. " New", "<cmd>ene <BAR> startinsert<CR>"),
+              dashboard.button("f", " " .. " Files", "<cmd>Telescope find_files<CR>"),
+              dashboard.button("/", "󰱽 " .. " Search", "<cmd>Telescope live_grep<CR>"),
+              dashboard.button("r", "󱀩 " .. " Recent", "<cmd>Telescope oldfiles<CR>"),
+              dashboard.button("p", " " .. " Projects", "<cmd>Telescope projects<CR>"),
+              dashboard.button("q", " " .. " Quit", "<cmd>qa<CR>"),
+          }
+          local function footer()
+              return "github.com/{{ $id.vcs.name }}"
+          end
+          dashboard.section.footer.val = footer()
+          dashboard.section.footer.opts.hl = "Function"
+          dashboard.section.header.opts.hl = "Function"
+          dashboard.opts.opts.noautocmd = true
+          alpha.setup(dashboard.opts)
+  end
+}
