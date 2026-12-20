@@ -5,7 +5,7 @@ COMMIT =	c2b97dd63f726fa3db7f699bb40b2be3e62b8df5
 DIST_TUPLE =	github sddm sddm ${COMMIT} .
 # upstream master 36 commits past v0.21.0, as FreeBSD ships
 PKGNAME =	sddm-${V}pl36
-REVISION =	5
+REVISION =	6
 
 CATEGORIES =	x11
 
