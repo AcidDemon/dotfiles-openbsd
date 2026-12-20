@@ -40,6 +40,9 @@ Singleton {
     readonly property bool charging: Sys.battery?.status === "Charging"
     readonly property bool batteryLow: !charging && charge <= 30
     readonly property bool batteryCritical: !charging && charge <= 15
+    // Discharging, not !charging: before qs-battery first answers, charge reads 0
+    readonly property bool batteryAlarm: Sys.battery?.status === "Discharging" && charge <= 15
+    onBatteryAlarmChanged: if (batteryAlarm) Quickshell.execDetached([Tools.notifySend, "-a", "Battery", "-u", "critical", "Battery low", `${charge} % left, plug in`])
     readonly property string batteryIcon: Parse.iconFor(charge, ["󰂎", "󰁺", "󰁻", "󰁼", "󰁽", "󰁾", "󰁿", "󰂀", "󰂁", "󰂂", "󰁹"])
 
     readonly property var trayItems: SystemTray.items.values.filter(item => item.status !== Status.Passive)
