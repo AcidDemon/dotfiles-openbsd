@@ -4,6 +4,8 @@
 return {
   "saghen/blink.cmp",
   version = "1.*",
+  -- openbsd: no prebuilt for this OS (the downloaded one won't dlopen); built locally
+  build = "cargo build --release",
   lazy = false,
   dependencies = {
     "rafamadriz/friendly-snippets",
@@ -36,8 +38,7 @@ return {
     completion = { documentation = { auto_show = true } },
     signature = { enabled = true },
 
-    -- fuzzy: the default Rust matcher, as nixvim; for the version tag blink downloads its
-    -- x86_64-unknown-freebsd prebuilt (curl, sha256sum) into lazy/blink.cmp/target/release
+    fuzzy = { prebuilt_binaries = { download = false } },
 
     sources = {
       default = { "lsp", "snippets", "buffer", "path", "git", "ripgrep" },

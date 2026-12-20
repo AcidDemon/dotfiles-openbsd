@@ -36,7 +36,8 @@ cd "$t"
 for g in norg:v0.2.4 norg-meta:v0.1.0; do
   mkdir "${g%:*}"
   curl -fsSL "https://github.com/nvim-neorg/tree-sitter-${g%:*}/archive/refs/tags/${g#*:}.tar.gz" |
-    tar -xzf - -C "${g%:*}" --strip-components 1
+    # openbsd: base tar has no --strip-components; -s drops the top directory
+    tar -xzf - -C "${g%:*}" -s ',^[^/]*/,,'
 done
 cc -O2 -fPIC -Inorg/src -c norg/src/parser.c
 c++ -O2 -fPIC -Inorg/src -c norg/src/scanner.cc

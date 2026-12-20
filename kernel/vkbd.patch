@@ -53,3 +53,25 @@
 +	cdev_vkbd_init(NVKBD,vkbd),	/* 102: vkbd(4) key input */
  };
  int	nchrdev = nitems(cdevsw);
+--- sys/dev/wscons/wskbd.c
++++ sys/dev/wscons/wskbd.c
+@@ -1358,12 +1358,13 @@
+ 		return (error);
+ 	}
+ 
+-	if (displaydv)
+-		printf("%s: connecting to %s\n",
+-		       sc->sc_base.me_dv.dv_xname, displaydv->dv_xname);
+-	else
+-		printf("%s: disconnecting from %s\n",
+-		       sc->sc_base.me_dv.dv_xname, odisplaydv->dv_xname);
++	if (displaydv) {
++		DPRINTF(("%s: connecting to %s\n",
++		       sc->sc_base.me_dv.dv_xname, displaydv->dv_xname));
++	} else {
++		DPRINTF(("%s: disconnecting from %s\n",
++		       sc->sc_base.me_dv.dv_xname, odisplaydv->dv_xname));
++	}
+ 
+ 	return (0);
+ }
