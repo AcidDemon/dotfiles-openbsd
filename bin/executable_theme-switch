@@ -67,12 +67,6 @@ for f in assets gtk.css gtk-dark.css thumbnail.png; do
 	if [ -n "$dir" ] && [ -e "$dir/$f" ] && [ ! -e "$g4/$f" ]; then ln -s "$dir/$f" "$g4/$f"; fi
 done
 
-# freebsd: zen's profile lives in a root-owned jail; the root side copies
-# ~/.config/theming/zen in. it applies on zen's next start, as on nixos
-if [ -x /usr/local/sbin/zen-theme-sync ]; then
-	doas -n /usr/local/sbin/zen-theme-sync
-fi
-
 if [ -x "$HOME/bin/wallpaper" ]; then
 	WALLPAPER_THEME="$id" "$HOME/bin/wallpaper" apply >/dev/null 2>&1 &
 fi

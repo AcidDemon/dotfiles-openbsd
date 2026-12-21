@@ -1,0 +1,142 @@
+{
+  "policies": {
+    "3rdparty": {
+      "Extensions": {
+        "uBlock0@raymondhill.net": {
+          "adminSettings": {
+            "selectedFilterLists": [
+              "DEU-0",
+              "ublock-filters",
+              "ublock-privacy",
+              "ublock-badware",
+              "ublock-unbreak",
+              "adguard-generic",
+              "adguard-annoyance",
+              "adguard-social",
+              "adguard-spyware-url",
+              "easylist",
+              "easyprivacy",
+              "urlhaus-1"
+            ],
+            "userSettings": {
+              "cloudStorageEnabled": false,
+              "externalLists": "https://filters.adtidy.org/extension/ublock/filters/3.txt\nhttps://github.com/DandelionSprout/adfilt/raw/master/LegitimateURLShortener.txt",
+              "uiAccentCustom": true,
+              "uiAccentCustom0": "#8300ff",
+              "uiTheme": "auto"
+            }
+          }
+        }
+      }
+    },
+    "DisableAppUpdate": true,
+    "DisableFeedbackCommands": true,
+    "DisableFirefoxStudies": true,
+    "DisablePocket": true,
+    "DisableTelemetry": true,
+    "DontCheckDefaultBrowser": true,
+    "EnableTrackingProtection": {
+      "Cryptomining": true,
+      "Fingerprinting": true,
+      "Locked": true,
+      "Value": true
+    },
+    "NoDefaultBookmarks": true,
+    "OfferToSaveLogins": false,
+    "TranslateEnabled": false,
+    "ExtensionSettings": {
+      "{446900e4-71c2-419f-a6a7-df9c091e268b}": {
+        "installation_mode": "normal_installed",
+        "install_url": "https://addons.mozilla.org/firefox/downloads/latest/bitwarden-password-manager/latest.xpi",
+        "default_area": "navbar"
+      },
+      "addon@darkreader.org": {
+        "installation_mode": "normal_installed",
+        "install_url": "https://addons.mozilla.org/firefox/downloads/latest/darkreader/latest.xpi",
+        "default_area": "navbar"
+      },
+      "jid1-BoFifL9Vbdl2zQ@jetpack": {
+        "installation_mode": "normal_installed",
+        "install_url": "https://addons.mozilla.org/firefox/downloads/latest/decentraleyes/latest.xpi",
+        "default_area": "menupanel"
+      },
+      "foxyproxy@eric.h.jung": {
+        "installation_mode": "normal_installed",
+        "install_url": "https://addons.mozilla.org/firefox/downloads/latest/foxyproxy-standard/latest.xpi",
+        "default_area": "menupanel"
+      },
+      "keepassxc-browser@keepassxc.org": {
+        "installation_mode": "normal_installed",
+        "install_url": "https://addons.mozilla.org/firefox/downloads/latest/keepassxc-browser/latest.xpi",
+        "default_area": "menupanel"
+      },
+      "jid1-MnnxcxisBPnSXQ@jetpack": {
+        "installation_mode": "normal_installed",
+        "install_url": "https://addons.mozilla.org/firefox/downloads/latest/privacy-badger17/latest.xpi",
+        "default_area": "menupanel"
+      },
+      "jid0-adyhmvsP91nUO8pRv0Mn2VKeB84@jetpack": {
+        "installation_mode": "normal_installed",
+        "install_url": "https://addons.mozilla.org/firefox/downloads/latest/raindropio/latest.xpi",
+        "default_area": "menupanel"
+      },
+      "sponsorBlocker@ajay.app": {
+        "installation_mode": "normal_installed",
+        "install_url": "https://addons.mozilla.org/firefox/downloads/latest/sponsorblock/latest.xpi",
+        "default_area": "menupanel"
+      },
+      "uBlock0@raymondhill.net": {
+        "installation_mode": "normal_installed",
+        "install_url": "https://addons.mozilla.org/firefox/downloads/latest/ublock-origin/latest.xpi",
+        "default_area": "navbar"
+      },
+      "{d7742d87-e61d-4b78-b8a1-b469842139fa}": {
+        "installation_mode": "normal_installed",
+        "install_url": "https://addons.mozilla.org/firefox/downloads/latest/vimium-ff/latest.xpi",
+        "default_area": "navbar"
+      }
+    },
+    "SearchEngines": {
+      "Default": "Startpage",
+      "Add": [
+        {
+          "Name": "Startpage",
+          "URLTemplate": "https://www.startpage.com/do/search?q={searchTerms}",
+          "Alias": "@sp",
+          "IconURL": "https://www.startpage.com/favicon.ico"
+        },
+        {
+          "Name": "SearXNG",
+          "URLTemplate": "https://search.inviziblenet.work/search?q={searchTerms}",
+          "Alias": "@sx",
+          "IconURL": "https://search.inviziblenet.work/favicon.ico"
+        },
+        {
+          "Name": "Home Manager Options",
+          "URLTemplate": "https://home-manager-options.extranix.com/?query={searchTerms}&release=master",
+          "Alias": "@ho"
+        },
+        {
+          "Name": "Nix Options",
+          "URLTemplate": "https://search.nixos.org/options?channel=unstable&query={searchTerms}",
+          "Alias": "@no"
+        },
+        {
+          "Name": "Nix Packages",
+          "URLTemplate": "https://search.nixos.org/packages?channel=unstable&query={searchTerms}",
+          "Alias": "@np"
+        },
+        {
+          "Name": "Nix Wiki",
+          "URLTemplate": "https://wiki.nixos.org/w/index.php?search={searchTerms}",
+          "Alias": "@nw"
+        },
+        {
+          "Name": "Searchix",
+          "URLTemplate": "https://searchix.ovh/?query={searchTerms}",
+          "Alias": "@si"
+        }
+      ]
+    }
+  }
+}

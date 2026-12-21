@@ -1,0 +1,5 @@
+{{- /* .userContent.css (nixfiles modules/apps/zen-browser/assets, verbatim) with @role@ swapped for the active theme, like replaceVars there */ -}}
+{{- $p := includeTemplate "theme" . | fromJson | includeTemplate "palette" | fromJson -}}
+{{- $s := include "private_dot_zen/private_default/private_chrome/.userContent.css" -}}
+{{- range $k, $v := $p }}{{ $s = $s | replace (printf "@%s@" $k) $v }}{{ end -}}
+{{- $s -}}
