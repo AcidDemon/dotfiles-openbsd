@@ -16,9 +16,6 @@
 {{- $s := include "private_dot_config/private_fastfetch/.config.jsonc" -}}
 {{- range $n, $v := $mocha -}}
 {{-   $s = $s | replace (printf "38;2;%s" $v) (printf "38;2;@%s@" $n) -}}
-{{- /* freebsd: the zfs arc bar printf's its colours as bare "r;g;bm", its percentage as bare "r;g;b" */ -}}
-{{-   $s = $s | replace (printf "\\\"%sm\\\"" $v) (printf "\\\"@%s@m\\\"" $n) -}}
-{{-   $s = $s | replace (printf "\\\"%s\\\"" $v) (printf "\\\"@%s@\\\"" $n) -}}
 {{- end -}}
 {{- range $n, $v := $mocha -}}
 {{-   $h := index $p $n | trimPrefix "#" -}}

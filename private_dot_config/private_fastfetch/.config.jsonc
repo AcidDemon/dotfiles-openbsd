@@ -1,13 +1,16 @@
 {
   "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
   "logo": {
-    "type": "kitty",
-    "source": "/home/acid/.config/fastfetch/logo.png",
-    "width": 35,
-    "height": 20,
-    "preserveAspectRatio": true,
+    "type": "file",
+    "source": "~/.config/fastfetch/puffy.txt",
+    "color": {
+      "1": "38;2;249;226;175",
+      "2": "38;2;250;179;135",
+      "3": "38;2;205;214;244",
+      "4": "38;2;108;112;134"
+    },
     "padding": {
-      "top": 6,
+      "top": 5,
       "left": 2,
       "right": 4
     }
@@ -59,19 +62,19 @@
     },
     {
       "type": "command",
-      "text": "echo \"FreeBSD $(freebsd-version -u) ($(uname -m))\"",
-      "key": "├─   OS      :",
+      "text": "echo \"$(uname -sr) ($(uname -m))\"",
+      "key": "├─   OS      :",
       "keyColor": "38;2;203;166;247"
     },
     {
       "type": "command",
-      "text": "uname -v | awk '{print $4, $3}' | sed -E 's/-[0-9a-f]{12}$//'",
+      "text": "uname -v",
       "key": "├─   Kernel  :",
       "keyColor": "38;2;203;166;247"
     },
     {
       "type": "command",
-      "text": "pkg stats -l | awk '/Installed packages/{print $3\" (pkg)\"}'",
+      "text": "pkg_info -q | wc -l | awk '{print $1\" (pkg_add)\"}'",
       "key": "├─ 󰏗  Packages:",
       "keyColor": "38;2;203;166;247"
     },
@@ -148,15 +151,10 @@
       "keyColor": "38;2;166;227;161"
     },
     {
-      "type": "zpool",
-      "format": "{used-percentage-bar} {used-percentage}  {size-used} / {size-total}",
-      "key": "├─ 󰆼  zroot   :",
-      "keyColor": "38;2;166;227;161"
-    },
-    {
-      "type": "command",
-      "text": "sysctl -n kstat.zfs.misc.arcstats.size kstat.zfs.misc.arcstats.c_max | awk 'NR==1{s=$1}NR==2{m=$1; p=s/m*100; n=int(p/10+0.5); printf \"\\033[38;2;%s\", \"203;166;247m\"; for(i=0;i<n;i++) printf \"━\"; printf \"\\033[38;2;%s\", \"69;71;90m\"; for(i=n;i<10;i++) printf \"━\"; c = (p<50 ? \"166;227;161\" : (p<80 ? \"249;226;175\" : \"243;139;168\")); printf \" \\033[38;2;%sm%4d%%\\033[38;2;205;214;244m  %.2f GiB / %.2f GiB\", c, p, s/1073741824, m/1073741824}'",
-      "key": "├─ 󰘚  ARC     :",
+      "type": "disk",
+      "folders": "/home",
+      "format": "{size-percentage-bar} {size-percentage}  {size-used} / {size-total}",
+      "key": "├─ 󰆼  /home   :",
       "keyColor": "38;2;166;227;161"
     },
     {
