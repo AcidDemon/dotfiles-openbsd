@@ -2,6 +2,7 @@ COMMENT =	Mesa libEGL with the Wayland platform, for Wayland clients
 
 V =		25.0.7
 DISTNAME =	mesa-wayland-egl-${V}
+REVISION =	0
 DISTFILES =	xenocara.tar.gz
 SITES =		https://cdn.openbsd.org/pub/OpenBSD/8.0/
 DIST_SUBDIR =	xenocara-8.0
@@ -51,5 +52,7 @@ do-build:
 do-install:
 	${INSTALL_DATA_DIR} ${PREFIX}/lib/mesa-wayland
 	${INSTALL_DATA} ${WRKSRC}/mk/libEGL-wl/obj/libEGL.so.2.0 ${PREFIX}/lib/mesa-wayland/
+	# QtWebEngine's ANGLE dlopens libEGL.so.1, qutebrowser aborts without it
+	ln -s libEGL.so.2.0 ${PREFIX}/lib/mesa-wayland/libEGL.so.1.0
 
 .include <bsd.port.mk>
