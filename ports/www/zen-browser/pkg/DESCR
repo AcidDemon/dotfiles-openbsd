@@ -1,0 +1,6 @@
+Zen is a web browser built on Firefox. It puts the tabs in a sidebar and
+adds workspaces, split views, a compact mode that hides the browser
+interface, and themes for the browser itself.
+
+It runs Firefox extensions and keeps its profiles apart from those of
+Firefox.

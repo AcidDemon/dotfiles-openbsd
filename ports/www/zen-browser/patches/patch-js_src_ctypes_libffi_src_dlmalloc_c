@@ -1,0 +1,20 @@
+use /dev/random to init memory within libffi ?
+Index: js/src/ctypes/libffi/src/dlmalloc.c
+--- js/src/ctypes/libffi/src/dlmalloc.c.orig
++++ js/src/ctypes/libffi/src/dlmalloc.c
+@@ -3311,7 +3311,6 @@ static int init_mparams(void) {
+ #endif
+ 
+     {
+-#if USE_DEV_RANDOM
+       int fd;
+       unsigned char buf[sizeof(size_t)];
+       /* Try to use /dev/urandom, else fall back on using time */
+@@ -3321,7 +3320,6 @@ static int init_mparams(void) {
+         close(fd);
+       }
+       else
+-#endif /* USE_DEV_RANDOM */
+ #ifdef WIN32
+       magic = (size_t)(GetTickCount() ^ (size_t)0x55555555U);
+ #elif defined(LACKS_TIME_H)

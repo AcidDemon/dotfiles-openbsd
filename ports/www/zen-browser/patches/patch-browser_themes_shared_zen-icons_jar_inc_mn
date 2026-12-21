@@ -1,0 +1,14 @@
+GTK, not the Linux kernel, decides whether these icons are needed
+
+Index: browser/themes/shared/zen-icons/jar.inc.mn
+--- browser/themes/shared/zen-icons/jar.inc.mn.orig
++++ browser/themes/shared/zen-icons/jar.inc.mn
+@@ -338,7 +338,7 @@
+ *  skin/classic/browser/zen-icons/xr.svg                      (../shared/zen-icons/sf/xr.svg) 
+ *  skin/classic/browser/zen-icons/zoom-out.svg                      (../shared/zen-icons/sf/zoom-out.svg) 
+ #endif
+-#ifdef XP_LINUX
++#ifdef MOZ_WIDGET_GTK
+ *  skin/classic/browser/zen-icons/algorithm.svg                      (../shared/zen-icons/nucleo/algorithm.svg) 
+ *  skin/classic/browser/zen-icons/arrow-corner-down-right.svg                      (../shared/zen-icons/nucleo/arrow-corner-down-right.svg) 
+ *  skin/classic/browser/zen-icons/arrow-down.svg                      (../shared/zen-icons/nucleo/arrow-down.svg) 

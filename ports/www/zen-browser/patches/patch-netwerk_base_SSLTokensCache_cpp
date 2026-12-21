@@ -1,0 +1,17 @@
+Revert https://hg-edge.mozilla.org/mozilla-central/rev/5c5c6901d610418906e85eeaffed575e39eb91b2
+
+Index: netwerk/base/SSLTokensCache.cpp
+--- netwerk/base/SSLTokensCache.cpp.orig
++++ netwerk/base/SSLTokensCache.cpp
+@@ -743,9 +743,8 @@ nsresult SSLTokensCache::Put(const nsACString& aKey, c
+                              CommonSocketControl* aSocketControl) {
+   PRTime expirationTime;
+   SSLResumptionTokenInfo tokenInfo;
+-  if (SSL_GetResumptionTokenInfoWithFlags(
+-          aToken, aTokenLen, &tokenInfo, sizeof(tokenInfo),
+-          SSL_RESUMPTION_TOKEN_INFO_NO_PEER_CERT) != SECSuccess) {
++  if (SSL_GetResumptionTokenInfo(aToken, aTokenLen, &tokenInfo,
++                                 sizeof(tokenInfo)) != SECSuccess) {
+     LOG(("  cannot get expiration time from the token, NSS error %d",
+          PORT_GetError()));
+     return NS_ERROR_FAILURE;

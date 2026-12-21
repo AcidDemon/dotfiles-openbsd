@@ -1,0 +1,25 @@
++-----------------------------------------------------------------------
+| Running ${PKGSTEM} on OpenBSD
++-----------------------------------------------------------------------
+
+pledge(2) and unveil(2)
+=======================
+Like www/mozilla-firefox, Zen limits the system calls and the files each of
+its processes can use. By default it can only write downloads to ~/Downloads
+and /tmp, and it only sees local files in those places. Create ~/Downloads
+before the first start.
+
+The rules are in
+
+${SYSCONFDIR}/${MOZILLA_PROJECT}/{unveil,pledge}.{content,gpu,main,rdd,utility}
+
+A program that opens downloads or mailto: links has to be listed in
+unveil.main, for example:
+
+${LOCALBASE}/bin/mupdf rx
+
+Profiles
+========
+Profiles are in ~/.config/zen, or in ~/.zen if that directory exists.
+Native messaging hosts are read from ~/.mozilla/native-messaging-hosts, as
+in Firefox.
