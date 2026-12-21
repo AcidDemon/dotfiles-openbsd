@@ -12,3 +12,10 @@
 .config/hypr/assets
 bin/awww-random
 bin/cliphist-rofi
+bin/element-jail
+bin/spotify-jail
+bin/vesktop-jail
+bin/weechat-jail
+bin/zen
+bin/zen-jail
+bin/zenburner-jail

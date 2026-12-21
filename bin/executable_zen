@@ -1,2 +1,0 @@
-#!/bin/sh
-exec doas /usr/local/sbin/zen-jail "$@"
