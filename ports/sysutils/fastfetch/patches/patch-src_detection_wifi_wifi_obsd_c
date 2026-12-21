@@ -1,0 +1,20 @@
+SIOCG80211NODE finds the node by nr_macaddr. Left zeroed, the kernel
+returns ENOENT and every Wi-Fi interface reads as "Not associated".
+
+Index: src/detection/wifi/wifi_obsd.c
+--- src/detection/wifi/wifi_obsd.c.orig
++++ src/detection/wifi/wifi_obsd.c
+@@ -24,6 +24,13 @@
+         struct ieee80211_nodereq nr = {};
+         strlcpy(nr.nr_ifname, i->if_name, sizeof(nr.nr_ifname));
+ 
++        // SIOCG80211NODE looks the node up by nr_macaddr, so ask for the BSSID first, as ifconfig(8) does
++        struct ieee80211_bssid bssid = {};
++        strlcpy(bssid.i_name, i->if_name, sizeof(bssid.i_name));
++        if (ioctl(sock, SIOCG80211BSSID, &bssid) >= 0) {
++            memcpy(nr.nr_macaddr, bssid.i_bssid, sizeof(nr.nr_macaddr));
++        }
++
+         int err = 0;
+         if (ioctl(sock, SIOCG80211NODE, &nr) < 0) {
+             err = errno;
