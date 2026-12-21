@@ -1,0 +1,247 @@
+#!/usr/bin/env python3
+# chezmoi modify_ script: merges the Spaces and Essentials below into Zen's
+# session file and keeps the rest (open tabs, Spaces made in Zen itself).
+# Quit Zen before chezmoi apply, it rewrites this file when it exits.
+import json
+import struct
+import sys
+
+SPACES = [
+    {
+        "uuid": "{4b34c83e-2255-492d-85b4-7f92b7fb2ba8}",
+        "icon": "chrome://browser/skin/zen-icons/selectable/people.svg",
+        "name": "Personal",
+        "theme": {
+            "type": "gradient",
+            "gradientColors": [],
+            "opacity": 0.5,
+            "texture": 0,
+            "textureType": "grain",
+            "rotation": None
+        },
+        "containerTabId": 1,
+        "position": 1000,
+        "hasCollapsedPinnedTabs": False
+    },
+    {
+        "uuid": "{c3ea8cf3-829d-4be0-ad5f-09023938aab0}",
+        "icon": "chrome://browser/skin/zen-icons/selectable/rocket.svg",
+        "name": "Research",
+        "theme": {
+            "type": "gradient",
+            "gradientColors": [],
+            "opacity": 0.5,
+            "texture": 0
+        },
+        "containerTabId": 1,
+        "hasCollapsedPinnedTabs": False
+    },
+    {
+        "uuid": "{72606895-ec13-4a21-87b4-8056185d7c91}",
+        "icon": "chrome://browser/skin/zen-icons/selectable/code.svg",
+        "name": "Dev",
+        "theme": {
+            "type": "gradient",
+            "gradientColors": [],
+            "opacity": 0.5,
+            "texture": 0
+        },
+        "containerTabId": 2,
+        "hasCollapsedPinnedTabs": False
+    },
+    {
+        "uuid": "{b21af5d6-edaf-409d-bc4c-e46fbc9ef06b}",
+        "icon": "chrome://browser/skin/zen-icons/selectable/music.svg",
+        "name": "Media",
+        "theme": {
+            "type": "gradient",
+            "gradientColors": [],
+            "opacity": 0.5,
+            "texture": 0
+        },
+        "containerTabId": 5,
+        "hasCollapsedPinnedTabs": False
+    },
+    {
+        "containerTabId": 6,
+        "icon": "chrome://browser/skin/zen-icons/selectable/briefcase.svg",
+        "name": "Work",
+        "position": 2000,
+        "theme": {
+            "gradientColors": [],
+            "opacity": 0.5,
+            "rotation": None,
+            "texture": 0,
+            "type": "gradient"
+        },
+        "uuid": "{4e750758-eff5-4342-84a4-d8ef49203c38}",
+        "hasCollapsedPinnedTabs": False
+    }
+]
+
+ESSENTIALS = [
+    {
+        "pinned": True,
+        "hidden": False,
+        "zenWorkspace": None,
+        "zenSyncId": "1790352778893-1640e49f-a4c1-4acc-8e9c-66fe08d1a5ee",
+        "zenEssential": True,
+        "zenDefaultUserContextId": "true",
+        "zenPinnedIcon": None,
+        "zenIsEmpty": False,
+        "zenHasStaticIcon": False,
+        "zenGlanceId": None,
+        "zenIsGlance": False,
+        "searchMode": None,
+        "userContextId": 1,
+        "attributes": {},
+        "index": 1,
+        "lastAccessed": 0,
+        "groupId": None,
+        "zenStaticLabel": None,
+        "entries": [
+            {
+                "url": "https://github.com/",
+                "title": "GitHub",
+                "charset": "UTF-8",
+                "ID": 0,
+                "persist": True
+            }
+        ],
+        "_zenPinnedInitialState": {
+            "entry": {
+                "url": "https://github.com/",
+                "title": "GitHub"
+            }
+        }
+    },
+    {
+        "pinned": True,
+        "hidden": False,
+        "zenWorkspace": None,
+        "zenSyncId": "1790505758095-1e850e2e-3873-4e90-bcf0-21f8654378fd",
+        "zenEssential": True,
+        "zenDefaultUserContextId": "true",
+        "zenPinnedIcon": None,
+        "zenIsEmpty": False,
+        "zenHasStaticIcon": False,
+        "zenGlanceId": None,
+        "zenIsGlance": False,
+        "searchMode": None,
+        "userContextId": 1,
+        "attributes": {},
+        "index": 2,
+        "lastAccessed": 0,
+        "groupId": None,
+        "zenStaticLabel": None,
+        "entries": [
+            {
+                "url": "https://auth.inviziblenet.work/if/user/#/library",
+                "title": "Inviziblenet.work",
+                "charset": "UTF-8",
+                "ID": 0,
+                "persist": True
+            }
+        ],
+        "_zenPinnedInitialState": {
+            "entry": {
+                "url": "https://auth.inviziblenet.work/if/user/#/library",
+                "title": "Inviziblenet.work"
+            }
+        }
+    },
+    {
+        "pinned": True,
+        "hidden": False,
+        "zenWorkspace": None,
+        "zenSyncId": "1790352833781-c4210284-775d-4693-822d-9a235bbb36bd",
+        "zenEssential": True,
+        "zenDefaultUserContextId": "true",
+        "zenPinnedIcon": None,
+        "zenIsEmpty": False,
+        "zenHasStaticIcon": False,
+        "zenGlanceId": None,
+        "zenIsGlance": False,
+        "searchMode": None,
+        "userContextId": 1,
+        "attributes": {},
+        "index": 3,
+        "lastAccessed": 0,
+        "groupId": None,
+        "zenStaticLabel": None,
+        "entries": [
+            {
+                "url": "https://www.reddit.com/",
+                "title": "Reddit - The heart of the internet",
+                "charset": "UTF-8",
+                "ID": 0,
+                "persist": True
+            }
+        ],
+        "_zenPinnedInitialState": {
+            "entry": {
+                "url": "https://www.reddit.com/",
+                "title": "Reddit - The heart of the internet"
+            }
+        }
+    }
+]
+
+
+def unmozlz4(b):
+    s = b[12:]
+    o = bytearray()
+    i = 0
+    while i < len(s):
+        t = s[i]
+        i += 1
+        n = t >> 4
+        if n == 15:
+            while True:
+                x = s[i]
+                i += 1
+                n += x
+                if x != 255:
+                    break
+        o += s[i:i + n]
+        i += n
+        if i >= len(s):
+            break
+        off = s[i] | s[i + 1] << 8
+        i += 2
+        m = t & 15
+        if m == 15:
+            while True:
+                x = s[i]
+                i += 1
+                m += x
+                if x != 255:
+                    break
+        for _ in range(m + 4):
+            o.append(o[-off])
+    if b[:8] != b"mozLz40\0" or len(o) != struct.unpack("<I", b[8:12])[0]:
+        sys.exit("zen-sessions.jsonlz4: not a mozLz4 file")
+    return json.loads(o)
+
+
+def mozlz4(d):
+    # one literal-only LZ4 block: valid, just not compressed
+    b = json.dumps(d, separators=(",", ":")).encode()
+    n = len(b) - 15
+    head = b"\xf0" + b"\xff" * (n // 255) + bytes([n % 255]) if n >= 0 else bytes([len(b) << 4])
+    return b"mozLz40\0" + struct.pack("<I", len(b)) + head + b
+
+
+raw = sys.stdin.buffer.read()
+s = unmozlz4(raw) if raw else {}
+before = json.dumps(s, sort_keys=True)
+for k in ("spaces", "tabs", "folders", "groups", "splitViewData"):
+    s.setdefault(k, [])
+old = {x.get("uuid"): x for x in s["spaces"]}
+s["spaces"] = [{**old.pop(x["uuid"], {}), **x} for x in SPACES] + list(old.values())
+have = {t.get("zenSyncId") for t in s["tabs"]}
+s["tabs"] += [t for t in ESSENTIALS if t["zenSyncId"] not in have]
+if raw and json.dumps(s, sort_keys=True) == before:
+    sys.stdout.buffer.write(raw)
+else:
+    sys.stdout.buffer.write(mozlz4(s))
