@@ -1,0 +1,252 @@
+Index: niri/src/cursor_tilt.rs
+--- niri/src/cursor_tilt.rs.orig
++++ niri/src/cursor_tilt.rs
+@@ -0,0 +1,248 @@
++//! Cursor tilt, ported from hypr-dynamic-cursors ModeTilt.
++
++use std::collections::VecDeque;
++use std::time::{Duration, Instant};
++
++use tracing::warn;
++
++/// Curve mapping pointer speed onto tilt.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum Activation {
++    Linear,
++    Quadratic,
++    NegativeQuadratic,
++}
++
++#[derive(Clone, Copy, Debug, PartialEq)]
++pub struct TiltParams {
++    pub activation: Activation,
++    /// Speed in px/sec at which full tilt is reached.
++    pub limit: f64,
++    /// Window the speed is measured over.
++    pub window: Duration,
++    /// Tilt at full deflection, in degrees.
++    pub full: f64,
++}
++
++impl TiltParams {
++    /// `None` when tilt is off, so the tracker can skip all of it.
++    pub fn from_config(config: &niri_config::TiltConfig) -> Option<Self> {
++        if config.off {
++            return None;
++        }
++
++        let activation = match config.activation.as_str() {
++            "linear" => Activation::Linear,
++            "quadratic" => Activation::Quadratic,
++            "negative-quadratic" => Activation::NegativeQuadratic,
++            other => {
++                warn!("unknown cursor tilt activation {other:?}, using negative-quadratic");
++                Activation::NegativeQuadratic
++            }
++        };
++
++        Some(Self {
++            activation,
++            limit: config.limit,
++            window: Duration::from_millis(config.window_ms.max(1)),
++            full: config.full_degrees,
++        })
++    }
++}
++
++/// Maps speed onto [-1, 1]. Direct port of the upstream activation().
++fn activation(kind: Activation, max: f64, value: f64) -> f64 {
++    if max <= 0.0 {
++        return 0.0;
++    }
++
++    let sign = if value > 0.0 { 1.0 } else { -1.0 };
++
++    let result = match kind {
++        Activation::Linear => value / max,
++        Activation::Quadratic => (1.0 / (max * max)) * (value * value) * sign,
++        Activation::NegativeQuadratic => {
++            let x = value.abs();
++            // Clamped manually: past max the parabola turns back down.
++            let r = if x > max {
++                1.0
++            } else {
++                (-1.0 / (max * max)) * ((x - max) * (x - max)) + 1.0
++            };
++            r * sign
++        }
++    };
++
++    result.clamp(-1.0, 1.0)
++}
++
++pub struct TiltTracker {
++    params: Option<TiltParams>,
++    samples: VecDeque<(Instant, f64)>,
++}
++
++impl TiltTracker {
++    pub fn new(params: Option<TiltParams>) -> Self {
++        Self {
++            params,
++            samples: VecDeque::new(),
++        }
++    }
++
++    pub fn reload(&mut self, params: Option<TiltParams>) {
++        if self.params != params {
++            self.params = params;
++            self.samples.clear();
++        }
++    }
++
++    pub fn is_enabled(&self) -> bool {
++        self.params.is_some()
++    }
++
++    /// Record the pointer x position. Call once per frame, not only on motion:
++    /// the tilt has to keep easing back once the pointer stops.
++    pub fn push(&mut self, now: Instant, x: f64) {
++        let Some(params) = self.params else {
++            return;
++        };
++
++        self.samples.push_back((now, x));
++
++        while let Some(&(t, _)) = self.samples.front() {
++            if now.duration_since(t) > params.window {
++                self.samples.pop_front();
++            } else {
++                break;
++            }
++        }
++    }
++
++    /// A warp is not motion. Shift the history with it, or it reads as a huge
++    /// velocity spike.
++    pub fn warp(&mut self, delta_x: f64) {
++        for (_, x) in &mut self.samples {
++            *x += delta_x;
++        }
++    }
++
++    pub fn reset(&mut self) {
++        self.samples.clear();
++    }
++
++    /// Tilt angle in radians. Positive leans right.
++    pub fn angle(&self, now: Instant) -> f64 {
++        let Some(params) = self.params else {
++            return 0.0;
++        };
++
++        let mut fresh = self
++            .samples
++            .iter()
++            .filter(|(t, _)| now.duration_since(*t) <= params.window);
++
++        let Some(&(_, oldest)) = fresh.next() else {
++            return 0.0;
++        };
++        let Some(&(_, newest)) = fresh.last() else {
++            return 0.0;
++        };
++
++        // Divided by the configured window rather than the actual span, so the
++        // scale does not shift with frame rate.
++        let speed = (newest - oldest) / params.window.as_secs_f64();
++        let degrees = activation(params.activation, params.limit, speed) * params.full;
++
++        degrees.to_radians()
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    const MAX: f64 = 100.0;
++
++    #[test]
++    fn activation_curves() {
++        use Activation::*;
++
++        for kind in [Linear, Quadratic, NegativeQuadratic] {
++            assert_eq!(activation(kind, MAX, 0.0), 0.0, "{kind:?} at zero");
++            assert!(
++                (activation(kind, MAX, MAX) - 1.0).abs() < 1e-9,
++                "{kind:?} reaches 1 at max"
++            );
++            assert_eq!(activation(kind, MAX, 2.0 * MAX), 1.0, "{kind:?} clamps high");
++            assert_eq!(
++                activation(kind, MAX, -2.0 * MAX),
++                -1.0,
++                "{kind:?} clamps low"
++            );
++            assert!(
++                (activation(kind, MAX, -MAX) + 1.0).abs() < 1e-9,
++                "{kind:?} mirrors sign"
++            );
++        }
++
++        // Curve shape at the halfway point differs per activation.
++        assert!((activation(Linear, MAX, 50.0) - 0.5).abs() < 1e-9);
++        assert!((activation(Quadratic, MAX, 50.0) - 0.25).abs() < 1e-9);
++        assert!((activation(NegativeQuadratic, MAX, 50.0) - 0.75).abs() < 1e-9);
++
++        // Zero limit must not divide by zero.
++        assert_eq!(activation(Linear, 0.0, 500.0), 0.0);
++    }
++
++    fn params() -> TiltParams {
++        TiltParams {
++            activation: Activation::Linear,
++            limit: 1000.0,
++            window: Duration::from_millis(100),
++            full: 60.0,
++        }
++    }
++
++    #[test]
++    fn angle_tracks_and_decays() {
++        let start = Instant::now();
++        let mut t = TiltTracker::new(Some(params()));
++
++        assert_eq!(t.angle(start), 0.0, "no samples, no tilt");
++
++        // 100 px over the 100ms window is 1000 px/sec, full deflection.
++        t.push(start, 0.0);
++        t.push(start + Duration::from_millis(100), 100.0);
++        assert!((t.angle(start + Duration::from_millis(100)) - 60f64.to_radians()).abs() < 1e-9);
++
++        // Same samples read later: everything is stale, tilt is gone.
++        assert_eq!(t.angle(start + Duration::from_secs(1)), 0.0);
++    }
++
++    #[test]
++    fn warp_does_not_spike() {
++        let start = Instant::now();
++        let mut t = TiltTracker::new(Some(params()));
++
++        t.push(start, 0.0);
++        t.warp(5000.0);
++        t.push(start + Duration::from_millis(100), 5000.0);
++
++        assert_eq!(
++            t.angle(start + Duration::from_millis(100)),
++            0.0,
++            "warp shifted history, so the pointer did not move"
++        );
++    }
++
++    #[test]
++    fn disabled_tracker_is_inert() {
++        let start = Instant::now();
++        let mut t = TiltTracker::new(None);
++
++        t.push(start, 0.0);
++        t.push(start + Duration::from_millis(100), 100.0);
++
++        assert_eq!(t.angle(start + Duration::from_millis(100)), 0.0);
++    }
++}

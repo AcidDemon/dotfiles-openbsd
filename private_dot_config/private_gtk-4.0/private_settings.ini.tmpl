@@ -2,7 +2,7 @@
 {{- $t := includeTemplate "theme" . | fromJson -}}
 {{- $g := includeTemplate "gtk" (dict "t" $t "home" .chezmoi.homeDir) | fromJson -}}
 [Settings]
-gtk-cursor-theme-name=capitaine-cursors-light
+gtk-cursor-theme-name=capitaine-cursors-white
 gtk-cursor-theme-size=36
 gtk-font-name=sans-serif 11
 gtk-icon-theme-name={{ $g.icons }}

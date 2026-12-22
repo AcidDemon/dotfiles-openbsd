@@ -1,0 +1,12 @@
+Index: niri/src/lib.rs
+--- niri/src/lib.rs.orig
++++ niri/src/lib.rs
+@@ -7,6 +7,8 @@ pub mod animation;
+ pub mod backend;
+ pub mod cli;
+ pub mod cursor;
++pub mod cursor_scale;
++pub mod cursor_tilt;
+ #[cfg(feature = "dbus")]
+ pub mod dbus;
+ pub mod frame_clock;
