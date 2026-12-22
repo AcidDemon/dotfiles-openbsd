@@ -5,7 +5,7 @@ ONLY_FOR_ARCHS =	aarch64 amd64
 COMMENT =		fast, feature full, GPU-based terminal emulator
 
 MODPY_DISTV =		0.48.2
-REVISION =		1
+REVISION =		2
 MODGO_MODNAME =		github.com/kovidgoyal/kitty
 MODGO_VERSION =		v${MODPY_DISTV}
 DISTNAME =		kitty-${MODGO_VERSION}

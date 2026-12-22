@@ -1,9 +1,21 @@
 We don't have posix_fallocate.
+epoll-shim only accepts 8 byte reads on an eventfd. With the 64 byte buffer the
+wakeup is never drained, so the main loop spins and the window freezes.
 
 Index: glfw/backend_utils.c
 --- glfw/backend_utils.c.orig
 +++ glfw/backend_utils.c
-@@ -397,7 +397,7 @@ GLFWAPI char* utf_8_strndup(const char* source, size_t
+@@ -217,7 +217,8 @@ dispatchTimers(EventLoopData *eld) {
+ 
+ static void
+ drain_wakeup_fd(int fd, EventLoopData* eld) {
+-    static char drain_buf[64];
++    // epoll-shim fails eventfd reads with EINVAL unless the size is exactly 8
++    static char drain_buf[sizeof(uint64_t)];
+     eld->wakeup_data_read = false;
+     while(true) {
+         ssize_t ret = read(fd, drain_buf, sizeof(drain_buf));
+@@ -397,7 +398,7 @@ GLFWAPI char* utf_8_strndup(const char*
   * receive SIGBUS on accessing mmap()'ed file contents instead.
   */
  int createAnonymousFile(off_t size) {
@@ -12,7 +24,7 @@ Index: glfw/backend_utils.c
  #ifdef HAS_MEMFD_CREATE
      fd = glfw_memfd_create("glfw-shared", MFD_CLOEXEC | MFD_ALLOW_SEALING);
      if (fd < 0) return -1;
-@@ -407,10 +407,6 @@ int createAnonymousFile(off_t size) {
+@@ -407,10 +408,6 @@ int createAnonymousFile(off_t size) {
      // There is also no need to check for the return value, we couldn’t do
      // anything with it anyway.
      fcntl(fd, F_ADD_SEALS, F_SEAL_SHRINK | F_SEAL_SEAL);
@@ -23,7 +35,7 @@ Index: glfw/backend_utils.c
  #else
      static const char template[] = "/glfw-shared-XXXXXX";
      const char* path;
-@@ -434,8 +430,7 @@ int createAnonymousFile(off_t size) {
+@@ -434,8 +431,7 @@ int createAnonymousFile(off_t size) {
      if (fd < 0)
          return -1;
  #endif
