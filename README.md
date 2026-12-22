@@ -278,6 +278,7 @@ out of escalation entirely. Check with `doas doas -C /usr/local/etc/doas.conf`.
 | `run_onchange_after_install-crontab.sh` | the whole user crontab (qutebrowser adblock refresh, mbsync and `notmuch new` every 5 minutes); `crontab -e` edits get overwritten |
 | `run_onchange_after_setup-mail.sh.tmpl` | maildirs, `isync`/`notmuch` packages, and `/etc/mail/smtpd.conf` plus `/etc/mail/secrets` so smtpd relays each address through its server; the old config stays as `smtpd.conf.orig` |
 | `private_dot_config/private_isyncrc.tmpl` | mbsync channels, ported from ted's Home Manager config |
+| `bin/executable_neomutt`, `run_onchange_after_build-neomutt-terminfo.sh` | `neomutt-direct` terminfo in `~/.terminfo` and a wrapper that sets `TERM` to it, so the theme's `#rrggbb` colours load |
 | `private_dot_config/private_niri/` | compositor config |
 | `private_dot_config/private_quickshell/private_desktop/` | the shell, forked from the nixfiles QML |
 | `bin/executable_qs-*` | the scripts between the shell and FreeBSD: sysctl, pactl, ifconfig, doas |

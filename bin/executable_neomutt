@@ -1,0 +1,9 @@
+#!/bin/sh
+# 24-bit theme colours: the terminfo comes from run_onchange_after_build-neomutt-terminfo.sh
+export TERMINFO="$HOME/.terminfo"
+if [ -n "${TMUX:-}" ]; then
+    export TERM=neomutt-direct-tmux
+else
+    export TERM=neomutt-direct
+fi
+exec /usr/local/bin/neomutt "$@"
