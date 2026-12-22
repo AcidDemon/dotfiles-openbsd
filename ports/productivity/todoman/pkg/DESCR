@@ -1,0 +1,2 @@
+todoman manages todos stored as iCalendar files in a vdir, the layout
+vdirsyncer syncs with CalDAV servers.

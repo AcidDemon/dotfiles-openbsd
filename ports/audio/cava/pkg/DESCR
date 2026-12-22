@@ -1,0 +1,2 @@
+cava is a bar spectrum audio visualizer for the terminal. On OpenBSD it
+reads audio from sndio.
