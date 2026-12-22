@@ -46,7 +46,7 @@
  #include "ugen.h"
  #include "ulpt.h"
  #include "ucom.h"
-@@ -284,6 +292,7 @@
+@@ -284,5 +292,6 @@
  	cdev_pppx_init(NPPPX,pppac),	/* 99: PPP Access Concentrator */
  	cdev_ujoy_init(NUJOY,ujoy),	/* 100: USB joystick/gamecontroller */
  	cdev_psp_init(NPSP,psp),	/* 101: PSP */
