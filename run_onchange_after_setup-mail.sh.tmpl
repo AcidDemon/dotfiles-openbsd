@@ -1,0 +1,67 @@
+#!/bin/sh
+# Maildirs for mbsync, and smtpd relaying each address through its own server
+# with the passwords from ~/.config/mail/passwords (address=password per line).
+# Reruns when the accounts or that file change.
+#
+# passwords {{ output "sh" "-c" "sha256 -q ~/.config/mail/passwords 2>/dev/null; true" | trim }}
+set -eu
+
+[ "$(uname -s)" = OpenBSD ] || exit 0
+
+umask 077
+{{- range .mail.accounts }}
+mkdir -p "$HOME/.mail/{{ .addr }}"
+{{- end }}
+
+missing=""
+command -v mbsync >/dev/null 2>&1 || missing="$missing isync"
+command -v notmuch >/dev/null 2>&1 || missing="$missing notmuch"
+[ -z "$missing" ] || doas pkg_add $missing
+
+pw="$HOME/.config/mail/passwords"
+if [ ! -s "$pw" ]; then
+    echo "mail: $pw missing, smtpd left alone" >&2
+    exit 0
+fi
+chmod 600 "$pw"
+
+d=$(mktemp -d)
+trap 'rm -rf "$d"' EXIT
+
+awk '/^#/ || !index($0, "=") { next }
+    {
+        i = index($0, "=")
+        a = substr($0, 1, i - 1)
+        l = a
+        gsub(/[@.]/, "-", l)
+        print l, a ":" substr($0, i + 1)
+    }' "$pw" > "$d/secrets"
+
+cat > "$d/smtpd.conf" <<'EOF'
+table aliases file:/etc/mail/aliases
+table secrets file:/etc/mail/secrets
+
+listen on socket
+listen on lo0
+
+action "local_mail" mbox alias <aliases>
+{{- range .mail.accounts }}
+{{- $key := .addr | replace "@" "-" | replace "." "-" }}
+action "{{ $key }}" relay host smtps://{{ $key }}@{{ .host }} auth <secrets>
+{{- end }}
+
+# no catch-all relay: mail from any other sender is refused instead of going straight to an MX
+match from local for local action "local_mail"
+{{- range .mail.accounts }}
+match from local mail-from "{{ .addr }}" for any action "{{ .addr | replace "@" "-" | replace "." "-" }}"
+{{- end }}
+EOF
+
+doas sh -c '
+    set -e
+    [ -f /etc/mail/smtpd.conf.orig ] || cp -p /etc/mail/smtpd.conf /etc/mail/smtpd.conf.orig
+    install -m 640 -o root -g _smtpd "$1/secrets" /etc/mail/secrets
+    smtpd -n -f "$1/smtpd.conf"
+    install -m 644 -o root -g wheel "$1/smtpd.conf" /etc/mail/smtpd.conf
+    rcctl restart smtpd
+' sh "$d"

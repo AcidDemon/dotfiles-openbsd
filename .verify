@@ -44,6 +44,7 @@ chezmoi cat ~/.config/neomutt/mappings | tail -3
 echo
 echo "=== 7. rendered notmuch / git / jj / iamb / weechat ==="
 chezmoi cat ~/.config/notmuch/default/config | tail -3
+chezmoi cat ~/.config/isyncrc | grep -E '^(Host|User|Channel) '
 chezmoi cat ~/.config/notmuch/default/hooks/post-new | tail -1
 chezmoi cat ~/.config/git/config | sed -n '/^\[sendemail/,/sendmailCmd/p;/^\[user\]/,/signingKey/p'
 chezmoi cat ~/.config/jj/config.toml | grep -E '^(key|email|name)'

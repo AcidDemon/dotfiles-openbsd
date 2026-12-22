@@ -2,7 +2,7 @@
 
 FreeBSD workstation config, managed with [chezmoi](https://chezmoi.io).
 Desktop is **niri** (scrolling Wayland compositor) launched from **sddm**, with a
-**Quickshell** shell, hypridle and awww. Fifteen base16 themes switch live with
+**Quickshell** shell, swayidle and awww. Fifteen base16 themes switch live with
 `theme-switch`; Catppuccin Mocha is the default.
 
 Most of this is ordinary dotfiles. The niri-under-sddm part is not: FreeBSD needs
@@ -143,7 +143,7 @@ animation, which is why the script's `SLIDE` constant is tuned against
 Session picker bottom-left — that is the `niri.desktop` entry the setup script
 keeps repairing after every `pkg upgrade niri`.
 
-hypridle dims the backlight after 5 minutes, locks with `qs-lock` and arms
+swayidle dims the backlight after 5 minutes, locks with `qs-lock` and arms
 `shutdown-timer` after 10, and turns the monitors off after 20.
 
 If the locker dies or hangs, niri keeps the session locked (ext-session-lock: a
@@ -275,12 +275,15 @@ out of escalation entirely. Check with `doas doas -C /usr/local/etc/doas.conf`.
 | `run_after_setup-niri-session.sh` | system-side setup, every apply |
 | `run_once_after_build-awww.sh` | builds the awww wallpaper daemon (not in ports) |
 | `run_once_after_install-themes.sh` | Colloid icons + WhiteSur cursors (583M, built not tracked) |
-| `run_onchange_after_install-crontab.sh` | the whole user crontab (qutebrowser adblock refresh); `crontab -e` edits get overwritten |
+| `run_onchange_after_install-crontab.sh` | the whole user crontab (qutebrowser adblock refresh, mbsync and `notmuch new` every 5 minutes); `crontab -e` edits get overwritten |
+| `run_onchange_after_setup-mail.sh.tmpl` | maildirs, `isync`/`notmuch` packages, and `/etc/mail/smtpd.conf` plus `/etc/mail/secrets` so smtpd relays each address through its server; the old config stays as `smtpd.conf.orig` |
+| `private_dot_config/private_isyncrc.tmpl` | mbsync channels, ported from ted's Home Manager config |
 | `private_dot_config/private_niri/` | compositor config |
 | `private_dot_config/private_quickshell/private_desktop/` | the shell, forked from the nixfiles QML |
 | `bin/executable_qs-*` | the scripts between the shell and FreeBSD: sysctl, pactl, ifconfig, doas |
 | `bin/executable_theme-switch`, `bin/executable_wallpaper` | theme and wallpaper switching |
 | `private_dot_config/private_theming/private_themes.json`, `.chezmoitemplates/theme` | the theme data, and the partial every themed template includes |
+| `run_onchange_after_build-bat-cache.sh.tmpl` | builds the bat cache so the Catppuccin theme is found |
 | `run_onchange_after_build-quickshell-shaders.sh.tmpl` | compiles the switcher shaders |
 | `run_onchange_after_kvantum-recolour.sh.tmpl` | builds a Kvantum theme for each base16 theme |
 | `run_onchange_after_write-palette.sh.tmpl` | writes `~/.local/state/theming/palette.json` for the active theme |
@@ -359,6 +362,7 @@ Restoring these by hand is part of setting up a new machine:
 | `~/.local/share/atuin/key` | history encryption key. Note `auto_sync` is on but there is no session file, so sync is **not** running — `history.db` is the only copy |
 | `~/.config/gh/hosts.yml`, `~/.config/keepassxc/`, `~/.config/weechat/sec.conf`, `~/.config/syncthingtray.ini` | tokens, keys, passwords |
 | the YouTube login in Zen | `yt-dlp` reads cookies straight out of Zen's profile rather than a `cookies.txt`, so there is no credential to restore — but there is also nothing to download with until you sign in. Deliberate: session cookies are bearer tokens that bypass 2FA *and* they rotate, so tracking them even encrypted would leave a fresh ciphertext in git history every refresh |
+| `~/.config/mail/passwords` | one `address=password` line per mail account, mode 600. mbsync reads it, and the mail setup script copies it into `/etc/mail/secrets` (`root:_smtpd`, 640) |
 | the YubiKeys | without one, nothing above decrypts and the age passphrase is the only way in |
 
 Syncthing device IDs and folder paths are in the identity blob under `[sync]`, so a

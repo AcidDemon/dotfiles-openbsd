@@ -28,14 +28,14 @@ source "neomutt-sidebar {{ .addr }}|"
 
 # SSL/TLS
 set ssl_force_tls=yes
-set certificate_file=/etc/ssl/certs/ca-certificates.crt
 
 # Caching
 set header_cache="{{ .chezmoi.homeDir }}/.cache/neomutt/headers/"
 set message_cachedir="{{ .chezmoi.homeDir }}/.cache/neomutt/messages/"
 
 # Sending
-set sendmail="msmtpq --read-envelope-from --read-recipients"
+set sendmail="/usr/sbin/sendmail -oem -oi"
+set use_envelope_from=yes
 set mbox_type=Maildir
 
 # GPG/PGP (common settings; key is set per-account)

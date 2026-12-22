@@ -1,0 +1,26 @@
+{{- $id := . -}}
+{{- range $id.mail.accounts }}
+{{- $key := .addr | replace "@" "-" | replace "." "-" }}
+IMAPAccount {{ $key }}
+Host {{ .host }}
+User {{ .addr }}
+PassCmd "awk -v ORS= -v k='{{ .addr }}=' 'index($0, k) == 1 { print substr($0, length(k) + 1); exit }' ~/.config/mail/passwords"
+TLSType IMAPS
+
+IMAPStore {{ $key }}-remote
+Account {{ $key }}
+
+MaildirStore {{ $key }}-local
+Inbox {{ $.chezmoi.homeDir }}/.mail/{{ .addr }}/INBOX
+Path {{ $.chezmoi.homeDir }}/.mail/{{ .addr }}/
+SubFolders Verbatim
+
+Channel {{ $key }}
+Create Both
+Expunge Both
+Far :{{ $key }}-remote:
+Near :{{ $key }}-local:
+Patterns *
+Remove None
+SyncState *
+{{ end }}

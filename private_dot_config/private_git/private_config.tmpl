@@ -50,7 +50,7 @@
 [sendemail "{{ $id.vcs.sendemailSection }}"]
 	envelopeSender = "auto"
 	from = "{{ $id.vcs.sendemailFrom }}"
-	sendmailCmd = "msmtp"
+	sendmailCmd = "/usr/sbin/sendmail"
 
 [tag]
 	gpgSign = true
