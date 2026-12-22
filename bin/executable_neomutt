@@ -6,4 +6,9 @@ if [ -n "${TMUX:-}" ]; then
 else
     export TERM=neomutt-direct
 fi
+# neomutt reads keys in cbreak mode, where a BSD tty takes ^O as its discard
+# character (output stops until the next ^O), so the \Co sidebar-open binding never
+# arrives. Linux never implemented VDISCARD, which is why ted doesn't need this.
+# ponytail: not restored on exit, the terminal then behaves like a Linux one
+stty discard undef 2>/dev/null
 exec /usr/local/bin/neomutt "$@"
