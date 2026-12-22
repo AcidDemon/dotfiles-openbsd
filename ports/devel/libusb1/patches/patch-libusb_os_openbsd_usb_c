@@ -1,0 +1,68 @@
+- libusb_close() doesn't release claimed interfaces: close the ugen(4)
+  endpoint nodes in obsd_close(), or the next handle gets EBUSY.
+- Interrupt IN transfers without timeout: poll with a short timeout,
+  ugen(4) would end the read after one tick (and log it).
+
+Index: libusb/os/openbsd_usb.c
+--- libusb/os/openbsd_usb.c.orig
++++ libusb/os/openbsd_usb.c
+@@ -227,6 +227,9 @@ obsd_open(struct libusb_device_handle *handle)
+ 	struct device_priv *dpriv = usbi_get_device_priv(handle->dev);
+ 	char devnode[16];
+ 
++	/* no endpoint is open until an interface is claimed */
++	obsd_claim_interface(handle, 0);
++
+ 	if (dpriv->devname) {
+ 		int fd;
+ 		/*
+@@ -251,6 +254,9 @@ obsd_close(struct libusb_device_handle *handle)
+ {
+ 	struct device_priv *dpriv = usbi_get_device_priv(handle->dev);
+ 
++	/* libusb_close() doesn't release claimed interfaces */
++	obsd_release_interface(handle, 0);
++
+ 	if (dpriv->devname) {
+ 		usbi_dbg(HANDLE_CTX(handle), "close: fd %d", dpriv->fd);
+ 
+@@ -353,8 +359,10 @@ obsd_release_interface(struct libusb_device_handle *ha
+ 	UNUSED(iface);
+ 
+ 	for (i = 0; i < USB_MAX_ENDPOINTS; i++)
+-		if (hpriv->endpoints[i] >= 0)
++		if (hpriv->endpoints[i] >= 0) {
+ 			close(hpriv->endpoints[i]);
++			hpriv->endpoints[i] = -1;
++		}
+ 
+ 	return LIBUSB_SUCCESS;
+ }
+@@ -656,6 +664,7 @@ _sync_gen_transfer(struct usbi_transfer *itransfer)
+ 	struct libusb_transfer *transfer;
+ 	struct device_priv *dpriv;
+ 	int fd, nr = 1;
++	unsigned int timeout;
+ 
+ 	transfer = USBI_TRANSFER_TO_LIBUSB_TRANSFER(itransfer);
+ 	dpriv = usbi_get_device_priv(transfer->dev_handle->dev);
+@@ -670,7 +679,18 @@ _sync_gen_transfer(struct usbi_transfer *itransfer)
+ 	if ((fd = _access_endpoint(transfer)) < 0)
+ 		return _errno_to_libusb(errno);
+ 
+-	if (ioctl(fd, USB_SET_TIMEOUT, &transfer->timeout) < 0)
++	/*
++	 * Transfers are synchronous and ugen(4) cannot block forever on an
++	 * interrupt endpoint: without a timeout the read ends after one tick.
++	 * Poll with a short timeout instead; * the caller gets an empty
++	 * transfer and resubmits.
++	 */
++	timeout = transfer->timeout;
++	if (timeout == 0 && IS_XFERIN(transfer) &&
++	    transfer->type == LIBUSB_TRANSFER_TYPE_INTERRUPT)
++		timeout = 100;
++
++	if (ioctl(fd, USB_SET_TIMEOUT, &timeout) < 0)
+ 		return _errno_to_libusb(errno);
+ 
+ 	if (IS_XFERIN(transfer)) {

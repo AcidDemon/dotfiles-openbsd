@@ -1,0 +1,57 @@
+Index: modcargo-crates/single-instance-0.3.3/src/lib.rs
+--- modcargo-crates/single-instance-0.3.3/src/lib.rs.orig
++++ modcargo-crates/single-instance-0.3.3/src/lib.rs
+@@ -22,7 +22,7 @@
+ 
+ pub mod error;
+ 
+-#[cfg(target_os = "macos")]
++#[cfg(any(target_os = "macos", target_os = "openbsd"))]
+ extern crate libc;
+ #[cfg(target_os = "linux")]
+ extern crate nix;
+@@ -171,6 +171,44 @@ mod inner {
+                     is_single,
+                 })
+             }
++        }
++
++        /// Returns whether this instance is single.
++        pub fn is_single(&self) -> bool {
++            self.is_single
++        }
++    }
++}
++
++#[cfg(target_os = "openbsd")]
++mod inner {
++    use error::Result;
++    use libc::{flock, EWOULDBLOCK, LOCK_EX, LOCK_NB};
++    use std::fs::OpenOptions;
++    use std::io;
++    use std::os::unix::io::AsRawFd;
++    use std::path::PathBuf;
++
++    /// A struct representing one running instance.
++    pub struct SingleInstance {
++        _file: std::fs::File,
++        is_single: bool,
++    }
++
++    impl SingleInstance {
++        /// Returns a new SingleInstance object. A bare name becomes a lock file in
++        /// XDG_RUNTIME_DIR, or in /tmp when that is unset.
++        pub fn new(name: &str) -> Result<Self> {
++            let path = if name.contains('/') {
++                PathBuf::from(name)
++            } else {
++                let dir = std::env::var_os("XDG_RUNTIME_DIR").unwrap_or_else(|| "/tmp".into());
++                PathBuf::from(dir).join(format!("{name}.lock"))
++            };
++            let file = OpenOptions::new().create(true).truncate(false).write(true).open(path)?;
++            let rc = unsafe { flock(file.as_raw_fd(), LOCK_EX | LOCK_NB) };
++            let is_single = rc == 0 || io::Error::last_os_error().raw_os_error() != Some(EWOULDBLOCK);
++            Ok(Self { _file: file, is_single })
+         }
+ 
+         /// Returns whether this instance is single.

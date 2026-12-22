@@ -1,0 +1,19 @@
+Index: rmpc-mpd/src/client.rs
+--- rmpc-mpd/src/client.rs.orig
++++ rmpc-mpd/src/client.rs
+@@ -115,11 +115,14 @@ impl TcpOrUnixStream {
+                 TcpOrUnixStream::Tcp(s) => {
+                     let socket = Socket::from(s);
+                     socket.set_keepalive(true)?;
+-                    let keepalive = TcpKeepalive::new()
++                    #[cfg(not(target_os = "openbsd"))]
++                    {
++                        let keepalive = TcpKeepalive::new()
+                         .with_time(Duration::from_secs(30))
+                         .with_interval(Duration::from_secs(10))
+                         .with_retries(3);
+                     socket.set_tcp_keepalive(&keepalive)?;
++                    }
+                     Ok(TcpOrUnixStream::Tcp(TcpStream::from(socket)))
+                 }
+             }

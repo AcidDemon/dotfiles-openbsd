@@ -1,0 +1,3 @@
+Ianny tracks how long you use the computer through the Wayland
+ext-idle-notify protocol and sends a notification when it is time
+for a short or a long break.

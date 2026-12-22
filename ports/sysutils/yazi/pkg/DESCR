@@ -1,0 +1,3 @@
+Yazi is a terminal file manager written in Rust. All I/O is asynchronous,
+it previews images, video, PDFs and archives, and it can be extended with
+Lua plugins. The package installs yazi and its companion CLI ya.

@@ -1,0 +1,14 @@
+Index: yazi-binding/src/process/command.rs
+--- yazi-binding/src/process/command.rs.orig
++++ yazi-binding/src/process/command.rs
+@@ -43,7 +43,10 @@ impl Command {
+ 			unsafe {
+ 				self.inner.pre_exec(move || {
+ 					let rlp = libc::rlimit { rlim_cur: max as _, rlim_max: max as _ };
++					#[cfg(not(target_os = "openbsd"))]
+ 					libc::setrlimit(libc::RLIMIT_AS, &rlp);
++					#[cfg(target_os = "openbsd")]
++					libc::setrlimit(libc::RLIMIT_DATA, &rlp);
+ 					Ok(())
+ 				});
+ 			}

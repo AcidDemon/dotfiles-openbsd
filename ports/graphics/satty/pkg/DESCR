@@ -1,0 +1,3 @@
+Satty is a screenshot annotation tool for Wayland. It opens an image,
+lets you crop it and draw arrows, boxes, text, blur and highlights on it,
+then saves it or copies it to the clipboard.

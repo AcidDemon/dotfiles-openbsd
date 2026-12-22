@@ -1,0 +1,5 @@
+@bin bin/satty
+@man man/man1/satty.1
+share/applications/satty.desktop
+share/icons/hicolor/scalable/apps/satty.svg
+share/zsh/site-functions/_satty

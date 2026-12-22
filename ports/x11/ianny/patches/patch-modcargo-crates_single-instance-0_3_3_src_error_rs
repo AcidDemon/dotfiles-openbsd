@@ -1,0 +1,12 @@
+Index: modcargo-crates/single-instance-0.3.3/src/error.rs
+--- modcargo-crates/single-instance-0.3.3/src/error.rs.orig
++++ modcargo-crates/single-instance-0.3.3/src/error.rs
+@@ -6,7 +6,7 @@ pub enum SingleInstanceError {
+     #[error("new abstract addr error")]
+     Nix(#[from] nix::Error),
+ 
+-    #[cfg(target_os = "macos")]
++    #[cfg(any(target_os = "macos", target_os = "openbsd"))]
+     #[error("file open or create error")]
+     Io(#[from] std::io::Error),
+ 

@@ -1,0 +1,4 @@
+@bin bin/author_colors_repo
+@bin bin/i18n
+@bin bin/integration_test
+@bin bin/lazygit

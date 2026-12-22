@@ -1,0 +1,3 @@
+Kvantum is an SVG-based theme engine for Qt applications. It ships a
+Qt style plugin, a set of themes, and kvantummanager to pick, install
+and configure themes.
