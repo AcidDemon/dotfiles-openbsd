@@ -62,7 +62,8 @@ for t in Colloid-Catppuccin-Dark Colloid-Catppuccin-Light WhiteSur-cursors; do
     [ -d "$ICONDIR/$t" ] || { echo "themes: MISSING $ICONDIR/$t -- upstream naming changed, check install.sh flags"; rc=1; }
 done
 
-# ianny (idle-break reminder) has managed config but no port; it is a cargo install.
+# ianny (idle-break reminder) has managed config. OpenBSD installs it from
+# ports/x11/ianny; elsewhere it is a cargo install.
 if ! command -v ianny >/dev/null 2>&1; then
     echo "themes: installing ianny (config in .config/io.github.zefr0x.ianny is managed)"
     command -v cargo >/dev/null 2>&1 || doas pkg install -y rust

@@ -1,0 +1,5 @@
+# openbsd: hypridle is not packaged. The port's own parser wants each command in single quotes.
+# /etc/apm/suspend and /etc/apm/hibernate (system/lock-before-sleep) lock before sleep.
+timeout 300 'qs-dim' resume 'qs-dim restore'
+timeout 600 'shutdown-timer arm; qs-lock' resume 'shutdown-timer disarm'
+timeout 1200 'niri msg action power-off-monitors' resume 'niri msg action power-on-monitors'

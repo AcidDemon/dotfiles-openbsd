@@ -119,7 +119,7 @@ spawn-sh-at-startup "while niri msg version >/dev/null 2>&1; do quickshell -c de
 // pipewire-pulse need its socket, hence the pause
 spawn-sh-at-startup "pipewire & sleep 1; wireplumber & pipewire-pulse"
 
-spawn-at-startup "hypridle"
+spawn-at-startup "swayidle"
 
 spawn-at-startup "awww-daemon"
 spawn-at-startup "wallpaper" "daemon"
@@ -129,9 +129,10 @@ spawn-at-startup "sh" "-c" "wl-paste --type image --watch cliphist store"
 
 spawn-at-startup "gammastep"
 
-spawn-sh-at-startup "~/.local/share/.cargo/bin/ianny"
+spawn-at-startup "ianny"
 
-spawn-at-startup "syncthingtray" "--wait"
+// openbsd: syncthingtray is not packaged, so syncthing runs bare; web page on http://127.0.0.1:8384
+spawn-at-startup "syncthing" "serve" "--no-browser"
 
 hotkey-overlay {
      skip-at-startup
@@ -362,6 +363,9 @@ binds {
     Print       hotkey-overlay-title="Screenshot Screen" { spawn-sh "~/bin/shot screen"; }
     Shift+Print hotkey-overlay-title="Screenshot Window" { spawn-sh "~/bin/shot window"; }
     Mod+Print   hotkey-overlay-title="Screenshot Area" { spawn-sh "~/bin/shot area"; }
+    Mod+S       hotkey-overlay-title="Screenshot Area" { spawn-sh "~/bin/shot area"; }
+    Mod+Alt+S   hotkey-overlay-title="Screenshot Window" { spawn-sh "~/bin/shot window"; }
+    Mod+Ctrl+S  hotkey-overlay-title="Screenshot Screen" { spawn-sh "~/bin/shot screen"; }
 
     // --- Audio -----------------------------------------------------------
     XF86AudioRaiseVolume allow-when-locked=true { spawn "qs-osd" "volume-up"; }
