@@ -1,0 +1,14 @@
+#!/bin/sh
+# swayidle: "qs-dim" saves the brightness and drops it to 10 %, "qs-dim restore" puts it back
+set -u
+f=${XDG_RUNTIME_DIR:?}/qs-dim
+if [ "${1:-}" = restore ]; then
+    [ -s "$f" ] || exit 0
+    qs-brightnessctl set "$(cat "$f")%"
+    rm -f "$f"
+else
+    level=$(qs-brightnessctl -m | cut -d, -f3)
+    [ "${level:-0}" -gt 10 ] || exit 0
+    echo "$level" >"$f"
+    qs-brightnessctl set 10%
+fi

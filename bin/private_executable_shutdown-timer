@@ -33,7 +33,7 @@ PIDFILE="/tmp/shutdown-timer.$(id -u).pid"
 log() { logger -t shutdown-timer "$@"; }
 
 # absolute paths and -n: doas matches a rule's cmd against argv[0] as typed, and
-# hypridle starts this with no tty to type a password into
+# swayidle starts this with no tty to type a password into
 svc_running() { doas -n /usr/sbin/service "$1" status >/dev/null 2>&1; }
 
 disarm() {

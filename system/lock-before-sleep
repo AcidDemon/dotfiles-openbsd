@@ -1,0 +1,8 @@
+#!/bin/sh
+# /etc/apm/suspend and /etc/apm/hibernate: apmd runs this as root and waits for it before sleeping.
+# niri starts qs-lock itself, so the locker gets the session's user and environment.
+for s in /tmp/xdg-*/niri.*.sock; do
+    [ -S "$s" ] && NIRI_SOCKET=$s timeout 3 /usr/local/bin/niri msg action spawn -- qs-lock
+done
+# ponytail: fixed pause for the lock to appear, wait for lock.qml if 2 s is ever too short
+sleep 2
