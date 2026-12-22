@@ -36,6 +36,8 @@ alias chmox='chmod +x'
 alias temp='cd $(mktemp -d)'
 alias po='poweroff'
 
+alias ask='claude -p'
+
 alias compress='ouch compress'
 alias extract='ouch decompress'
 

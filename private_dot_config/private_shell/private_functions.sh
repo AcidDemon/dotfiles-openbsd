@@ -10,6 +10,21 @@ function clone() {
   [[ -d "$repo_dir" ]] && cd "$repo_dir" || return 1
 }
 
+# Claude Code runs in the vmd guest. Without arguments it attaches to a tmux session that survives closing the terminal.
+function claude() {
+  local arg args=
+  for arg in "$@"; do
+    args="$args '$(printf '%s' "$arg" | sed "s/'/'\\\\''/g")'"
+  done
+  if [ $# -eq 0 ]; then
+    ssh -t claude-vm tmux new-session -A -s claude claude
+  elif [ -t 0 ]; then
+    ssh -t claude-vm "claude$args"
+  else
+    ssh claude-vm "claude$args"
+  fi
+}
+
 function pathappend() {
   declare arg
   for arg in "$@"; do
