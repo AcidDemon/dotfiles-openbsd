@@ -1,0 +1,9 @@
+#!/bin/sh
+# bat only sees a custom theme after its cache is built. Reruns when bat
+# or the theme changes; bat is missing on a fresh machine's first apply.
+#
+# bat   {{ if lookPath "bat" }}{{ output "bat" "--version" | trim }}{{ else }}missing{{ end }}
+# theme {{ include "private_dot_config/private_bat/private_themes/readonly_Catppuccin Mocha.tmTheme" | sha256sum }}
+
+command -v bat >/dev/null || exit 0
+bat cache --build >/dev/null
