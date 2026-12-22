@@ -1,0 +1,9 @@
+#!/bin/sh
+# root's crontab runs this hourly. A laptop sleeps through a fixed time, so back up
+# whenever the last good backup is over 20 h old and erebus answers.
+# cron's PATH has no /usr/local/bin, where borg lives
+export PATH=$PATH:/usr/local/bin
+stamp=/var/db/borgmatic.last
+[ -n "$(find "$stamp" -mmin -1200 2>/dev/null)" ] && exit 0
+nc -z -w 5 10.100.1.2 22 >/dev/null 2>&1 || exit 0
+borgmatic --verbosity 0 --syslog-verbosity 1 && touch "$stamp"

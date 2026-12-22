@@ -1,0 +1,45 @@
+# /etc/borgmatic/config.yaml, root only
+source_directories:
+    - /etc
+    - /home
+    - /root
+    - /usr/ports/mystuff
+    - /var
+
+exclude_patterns:
+    - '**/.cache'
+    - '**/node_modules'
+    - '**/.Trash-*'
+    - /home/*/.local/share/Trash
+    - /var/cache
+    - /var/run
+    - /var/tmp
+
+exclude_if_present:
+    - .nobackup
+    - CACHEDIR.tag
+
+repositories:
+    - path: ssh://nemo@10.100.1.2/./repo
+      label: erebus
+
+ssh_command: ssh -oBatchMode=yes -oIdentitiesOnly=yes -i /root/.ssh/borg_erebus
+encryption_passcommand: cat /etc/borgmatic/passphrase
+borg_cache_directory: /var/cache/borg
+compression: auto,zstd,10
+lock_wait: 600
+
+keep_daily: 3
+keep_weekly: 2
+keep_monthly: 3
+keep_yearly: 1
+
+# erebus only accepts appends and compacts the repository itself
+skip_actions:
+    - compact
+
+checks:
+    - name: repository
+      frequency: 2 weeks
+    - name: archives
+      frequency: 1 month
