@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Syncthing
+Comment=Open the Syncthing web page
+Exec=xdg-open http://127.0.0.1:8384/
+Icon=folder-remote
+Categories=Network;FileTransfer;
