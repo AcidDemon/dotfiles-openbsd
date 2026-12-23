@@ -13,6 +13,8 @@ fi
 info=$(ifconfig "$w" 2>/dev/null) || exit 0
 case $info in *"<UP"*) echo wifi=up ;; *) echo wifi=down; exit 0 ;; esac
 case $info in *"status: active"*) ;; *) exit 0 ;; esac
-# "ieee80211: join <ssid> chan 60 bssid 2c:..:5c 85% wpakey ..."; the ssid is quoted when it has spaces
-printf '%s\n' "$info" | sed -n 's/.*ieee80211: join \(.*\) chan [0-9]* bssid [^ ]* \([0-9]*\)%.*/ssid=\1\
-strength=\2/p' | sed 's/^ssid="\(.*\)"$/ssid=\1/'
+# "ieee80211: join <ssid> chan 60 bssid 2c:..:5c 85% wpakey ..."; the ssid is quoted when it has spaces,
+# nwid stands for join when the network was set with nwid, and dBm for % when the driver has no RSSI scale
+printf '%s\n' "$info" | sed -nE 's/.*ieee80211: (join|nwid) (.*) chan [0-9]+ bssid [^ ]+ (-?[0-9]+)(%|dBm).*/\2|\3|\4/p' |
+    awk -F'|' '{ s = $2; if ($3 == "dBm") { s = 2 * (s + 100); s = s < 0 ? 0 : s > 100 ? 100 : s }
+        sub(/^"/, "", $1); sub(/"$/, "", $1); print "ssid=" $1; print "strength=" s }'
