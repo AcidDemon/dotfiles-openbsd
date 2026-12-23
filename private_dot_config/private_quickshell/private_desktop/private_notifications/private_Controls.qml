@@ -1,7 +1,6 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import Quickshell.Services.Pipewire
 import qs.bar
 import "../bar/Parse.js" as Parse
 
@@ -22,7 +21,7 @@ Scope {
     readonly property bool hasBrightness: Sys.backlight !== null
     readonly property real brightness: (Sys.backlight?.percent ?? 0) / 100
     // one per playing app; read and write stream.audio.volume and stream.audio.muted
-    readonly property var streams: Pipewire.nodes.values.filter(n => n.isStream && n.isSink && n.audio)
+    readonly property var streams: Sndio.apps
 
     readonly property var player: Sys.player
     readonly property bool playing: player?.isPlaying ?? false
@@ -143,10 +142,6 @@ Scope {
     function launch(command) {
         Sys.launch(["--", ...command]);
         Notifs.panelOpen = false;
-    }
-
-    PwObjectTracker {
-        objects: root.streams
     }
 
     // players announce jumps but not the passing of time

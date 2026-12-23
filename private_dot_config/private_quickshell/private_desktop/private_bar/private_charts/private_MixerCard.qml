@@ -1,25 +1,21 @@
 import QtQuick
 import Quickshell
-import Quickshell.Services.Pipewire
 import Quickshell.Widgets
 import qs.bar
 import qs.theme
 import "../../notifications/styles/sidecar" as Sidecar
 
-// Every output and input, and the apps that play or record: drag or scroll a volume, click a key to mute and a
-// device's name to make it the default.
+// The output, the input and the apps that play: drag or scroll a volume, click a key to mute.
+// openbsd: sndiod's levels, see Sndio; it drives one sound card, so there is no default to pick.
 // ponytail: no scrolling, a row per node fits ted; a Flickable when a machine has more than the screen holds
 Column {
     id: card
 
     // the family's tones, see Cards
     required property var look
-    // PipeWire has no monitor nodes of its own; one named so is a monitor all the same
-    readonly property var nodes: Pipewire.nodes.values.filter(n => n.audio && !n.name.endsWith(".monitor"))
-    readonly property var outputs: nodes.filter(n => !n.isStream && n.isSink)
-    readonly property var inputs: nodes.filter(n => !n.isStream && !n.isSink)
-    readonly property var playing: nodes.filter(n => n.isStream && n.isSink)
-    readonly property var recording: nodes.filter(n => n.isStream && !n.isSink)
+    readonly property var outputs: [Sndio.output]
+    readonly property var inputs: [Sndio.input]
+    readonly property var playing: Sndio.apps
     readonly property real inner: 600
 
     signal closed
@@ -30,12 +26,6 @@ Column {
 
     function app(stream) {
         return stream.properties["application.name"] || label(stream);
-    }
-
-    // the device a stream plays to or records from, not an app that records it
-    function peer(stream) {
-        const group = Pipewire.linkGroups.values.find(g => g.source === stream && !g.target.isStream || g.target === stream && !g.source.isStream);
-        return label(!group ? null : group.source === stream ? group.target : group.source);
     }
 
     component Mono: Text {
@@ -205,7 +195,6 @@ Column {
             }
             width: 52
             horizontalAlignment: Text.AlignRight
-            // the track ends at 100 %, PipeWire goes further
             text: `${Math.round((track.value > 1 ? track.value : track.shown) * 100)} %`
             color: channel.muted ? card.look.dim : card.look.strong
             font.pixelSize: 15
@@ -218,10 +207,6 @@ Column {
     topPadding: 16
     bottomPadding: 18
     spacing: 4
-
-    PwObjectTracker {
-        objects: card.nodes
-    }
 
     Item {
         width: card.inner
@@ -272,10 +257,6 @@ Column {
             readonly property string form: node.properties["device.form-factor"] ?? node.properties["device.icon-name"] ?? ""
 
             glyph: /headset/.test(form) ? "\u{F02CE}" : /headphone/.test(form) ? "\u{F02CB}" : "\u{F04C3}"
-            chosen: node === Pipewire.defaultAudioSink
-            lines: [chosen ? "default" : ""]
-            device: true
-            onPicked: Pipewire.preferredDefaultAudioSink = node
         }
     }
 
@@ -294,28 +275,12 @@ Column {
         delegate: Channel {
             glyph: "\u{F036C}"
             mutedGlyph: "\u{F036D}"
-            chosen: node === Pipewire.defaultAudioSource
-            lines: [chosen ? "default" : ""]
-            device: true
-            onPicked: Pipewire.preferredDefaultAudioSource = node
         }
     }
 
     Empty {
         visible: card.inputs.length === 0
         text: "No input"
-    }
-
-    Repeater {
-        model: card.recording
-
-        delegate: Channel {
-            name: card.app(node)
-            icon: Quickshell.iconPath(node.properties["application.icon-name"] || DesktopEntries.heuristicLookup(name)?.icon || "", true)
-            glyph: "\u{F036C}"
-            mutedGlyph: "\u{F036D}"
-            lines: [node.properties["media.name"] ?? "", card.peer(node) && `← ${card.peer(node)}`]
-        }
     }
 
     Section {
@@ -329,7 +294,6 @@ Column {
             name: card.app(node)
             icon: Quickshell.iconPath(node.properties["application.icon-name"] || DesktopEntries.heuristicLookup(name)?.icon || "", true)
             glyph: "\u{F075A}"
-            lines: [node.properties["media.name"] ?? "", card.peer(node) && `→ ${card.peer(node)}`]
         }
     }
 

@@ -4,7 +4,6 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Mpris
-import Quickshell.Services.Pipewire
 import "Parse.js" as Parse
 
 Singleton {
@@ -32,8 +31,9 @@ Singleton {
         // playerctld follows whatever was active last, often a muted browser video, while music plays elsewhere
         return real.find(p => p.isPlaying) ?? players.find(p => isProxy(p) && p.identity) ?? real[0] ?? null;
     }
-    readonly property var sink: Pipewire.defaultAudioSink
-    readonly property var source: Pipewire.defaultAudioSource
+    // openbsd: sndiod, see Sndio
+    readonly property var sink: Sndio.output
+    readonly property var source: Sndio.input
 
     // openbsd: no NetworkManager; qs-net (route and ifconfig) gives the uplink, shaped like the Networking objects the readers use
     property var net: null
@@ -73,10 +73,6 @@ Singleton {
             Quickshell.execDetached([Tools.brightnessctl, "set", `${root.backlightTarget}%`]);
             udevDebounce.restart();
         }
-    }
-
-    PwObjectTracker {
-        objects: [root.sink, root.source].filter(Boolean)
     }
 
     // openbsd: no /proc; qs-procfs keeps linux-format copies of the files read here in Tools.proc, every 3 s

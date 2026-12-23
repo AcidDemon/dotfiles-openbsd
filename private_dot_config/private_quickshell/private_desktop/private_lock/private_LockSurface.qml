@@ -19,7 +19,9 @@ Item {
     readonly property color good: Base16.muted ? Theme.muteTone : Base16.base0B
     property bool shown: false
     // clock and date size against the old hyprlock layout; offsets grow with it
-    readonly property real clockScale: 1.3
+    // laid out on ted's 1440 px high screen; smaller screens shrink everything alike, as the other lock styles do
+    readonly property real u: Math.min(height / 1440, width / 2304)
+    readonly property real clockScale: 1.3 * u
 
     opacity: shown && !root.ctx.unlocking ? 1 : 0
 
@@ -101,16 +103,16 @@ Item {
         id: avatarRing
 
         x: root.cx - width / 2
-        y: root.height - 250 - height
-        width: 186
-        height: 186
+        y: root.height - 250 * root.u - height
+        width: 186 * root.u
+        height: 186 * root.u
         radius: width / 2
         color: root.accent
 
         Image {
             anchors.centerIn: parent
-            width: 180
-            height: 180
+            width: 180 * root.u
+            height: 180 * root.u
             source: "avatar.png"
             sourceSize: Qt.size(360, 360)
             fillMode: Image.PreserveAspectCrop
@@ -124,9 +126,9 @@ Item {
         Rectangle {
             id: avatarMask
 
-            width: 180
-            height: 180
-            radius: 90
+            width: 180 * root.u
+            height: 180 * root.u
+            radius: 90 * root.u
             visible: false
             layer.enabled: true
         }
@@ -134,12 +136,12 @@ Item {
 
     Text {
         x: root.cx - width / 2
-        y: root.height - 190 - height
+        y: root.height - 190 * root.u - height
         text: `Hello, ${Quickshell.env("USER")}`
         color: Base16.base05
         font.family: "Archivo"
         font.weight: Font.DemiBold
-        font.pixelSize: 29
+        font.pixelSize: 29 * root.u
         renderType: Text.NativeRendering
     }
 
@@ -149,12 +151,12 @@ Item {
         property real shake: 0
 
         x: root.cx - width / 2 + shake
-        y: root.height - 110 - height
-        width: 340
-        height: 60
+        y: root.height - 110 * root.u - height
+        width: 340 * root.u
+        height: 60 * root.u
         radius: height / 2
         color: Base16.base02
-        border.width: 3
+        border.width: 3 * root.u
         border.color: root.ctx.failed ? Base16.base08 : root.ctx.capsLock ? Base16.base0A : root.accent
 
         Behavior on border.color {
@@ -207,8 +209,8 @@ Item {
 
             readonly property real fieldCenter: parent.width / 2 - x
 
-            x: 24
-            width: 238
+            x: 24 * root.u
+            width: 238 * root.u
             height: parent.height
             clip: true
 
@@ -217,7 +219,7 @@ Item {
 
             x: Math.min(dotArea.fieldCenter - width / 2, dotArea.width - width)
             anchors.verticalCenter: parent.verticalCenter
-            spacing: 6
+            spacing: 6 * root.u
 
             Behavior on x {
                 NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic }
@@ -227,9 +229,9 @@ Item {
                 model: root.ctx.password.length
 
                 delegate: Rectangle {
-                    width: 12
-                    height: 12
-                    radius: 6
+                    width: 12 * root.u
+                    height: 12 * root.u
+                    radius: 6 * root.u
                     color: Base16.base05
 
                     NumberAnimation on scale {
@@ -250,7 +252,7 @@ Item {
             color: root.ctx.failed ? Base16.base08 : Base16.base05
             font.family: "Noto Sans"
             font.italic: root.ctx.failed
-            font.pixelSize: 18
+            font.pixelSize: 18 * root.u
         }
 
         MouseArea {
@@ -260,11 +262,11 @@ Item {
     }
 
     Rectangle {
-        x: root.cx + 140 - width / 2
-        y: root.height - 120 - height
-        width: 40
-        height: 40
-        radius: 20
+        x: root.cx + 140 * root.u - width / 2
+        y: root.height - 120 * root.u - height
+        width: 40 * root.u
+        height: 40 * root.u
+        radius: 20 * root.u
         color: submitMouse.containsMouse ? root.accent : Base16.base03
         border.width: 1
         border.color: root.accent
@@ -279,7 +281,7 @@ Item {
             color: Base16.base05
             font.family: "Archivo"
             font.weight: Font.DemiBold
-            font.pixelSize: 27
+            font.pixelSize: 27 * root.u
         }
 
         MouseArea {
@@ -293,12 +295,12 @@ Item {
 
     RowLayout {
         x: root.cx - width / 2
-        y: root.height - 55 - height
+        y: root.height - 55 * root.u - height
         visible: root.player !== null
-        spacing: 14
+        spacing: 14 * root.u
 
         Row {
-            spacing: 6
+            spacing: 6 * root.u
 
             Repeater {
                 model: [
@@ -310,9 +312,9 @@ Item {
                 delegate: Rectangle {
                     required property var modelData
 
-                    width: 30
-                    height: 30
-                    radius: 15
+                    width: 30 * root.u
+                    height: 30 * root.u
+                    radius: 15 * root.u
                     color: buttonMouse.containsMouse ? Qt.alpha(root.accent, 0.35) : "transparent"
 
                     Behavior on color {
@@ -322,7 +324,7 @@ Item {
                     Glyph {
                         anchors.centerIn: parent
                         text: modelData.glyph
-                        size: 18
+                        size: 18 * root.u
                         color: root.good
                     }
 
@@ -339,7 +341,7 @@ Item {
 
         Glyph {
             text: "\u{F1BC}"
-            size: 20
+            size: 20 * root.u
             color: root.good
         }
 
@@ -348,7 +350,7 @@ Item {
             textFormat: Text.PlainText
             color: root.subtext0
             font.family: "GeistMono Nerd Font"
-            font.pixelSize: 20
+            font.pixelSize: 20 * root.u
             renderType: Text.NativeRendering
         }
     }

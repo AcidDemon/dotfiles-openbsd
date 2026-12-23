@@ -1,12 +1,12 @@
 #!/bin/sh
 # changes the level itself so the keys keep working when the shell is down, same limits as swayosd
-# openbsd: wpctl talks to the session's pipewire; brightness through qs-brightnessctl (wsconsctl)
+# openbsd: sndiod's levels, which every app plays through; brightness through qs-brightnessctl (wsconsctl)
 set -u
 case "${1:-}" in
-    volume-up) wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+; kind=volume ;;
-    volume-down) wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-; kind=volume ;;
-    mute) wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle; kind=volume ;;
-    mic-mute) wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle; kind=mic ;;
+    volume-up) sndioctl -q output.level=+0.05; kind=volume ;;
+    volume-down) sndioctl -q output.level=-0.05; kind=volume ;;
+    mute) sndioctl -q output.mute=!; kind=volume ;;
+    mic-mute) sndioctl -q input.mute=!; kind=mic ;;
     brightness-up) "$HOME/bin/qs-brightnessctl" set +5%; kind=brightness ;;
     brightness-down) "$HOME/bin/qs-brightnessctl" set 5%-; kind=brightness ;;
     *) echo "usage: qs-osd volume-up|volume-down|mute|mic-mute|brightness-up|brightness-down" >&2; exit 2 ;;
