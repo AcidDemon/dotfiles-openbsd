@@ -11,7 +11,8 @@ Item {
 
     required property var host
     readonly property var controls: host.controls
-    readonly property real panelWidth: 500
+    // openbsd: 500 on ted; narrower for nemo's 1920 px
+    readonly property real panelWidth: 440
     // how far the ends curve along the screen edge, and how far into the panel the curve reaches
     readonly property real flare: 44
     readonly property real flareDepth: 110
@@ -107,6 +108,8 @@ Item {
                             required property string modelData
 
                             width: tiles.tileWidth
+                            // openbsd: 64 on ted; nemo's 1080 px left room for one notification
+                            implicitHeight: 52
                             enabled: root.controls.available(modelData)
                             glyph: root.controls.glyph(modelData)
                             title: root.controls.title(modelData)
