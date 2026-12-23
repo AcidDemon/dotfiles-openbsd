@@ -24,6 +24,8 @@ PanelWindow {
     readonly property int wallIndex: mod(wallStep, pool.length)
     property var walls: ({})
     property var chosen: ({})
+    // openbsd: wallpaper path to its 960 px copy, see "wallpaper thumbs"; a new image has none until the next open
+    property var thumbs: ({})
     property bool touched: false
     property bool peek: false
     property bool shuffle: false
@@ -76,6 +78,10 @@ PanelWindow {
     function shownFor(id) {
         const list = walls[id] ?? [];
         return list[Math.max(0, chosen[id] ?? 0)] ?? "";
+    }
+
+    function view(path) {
+        return thumbs[path] || path;
     }
 
     function pretty(path) {
@@ -189,13 +195,15 @@ PanelWindow {
 
         property var found: ({})
         property var picked: ({})
+        property var small: ({})
 
         running: true
         command: [Tools.wallpaper, "list", root.output, ...root.themes.map(t => t.id)]
         stdout: SplitParser {
             onRead: line => {
-                const [id, mark, path] = line.split("\t");
+                const [id, mark, path, thumb] = line.split("\t");
                 if (!path) return;
+                if (thumb) lister.small[path] = thumb;
                 const list = lister.found[id] ?? (lister.found[id] = []);
                 if (mark === "1") lister.picked[id] = list.length;
                 list.push(path);
@@ -203,14 +211,16 @@ PanelWindow {
         }
         // runs again on every open; replacing an unchanged list would rebuild the cards and decode everything again
         onExited: {
-            const same = JSON.stringify([found, picked]) === JSON.stringify([root.walls, root.chosen]);
+            const same = JSON.stringify([found, picked, small]) === JSON.stringify([root.walls, root.chosen, root.thumbs]);
             if (!same) {
+                root.thumbs = small;
                 root.walls = found;
                 root.chosen = picked;
                 root.reset();
             }
             found = {};
             picked = {};
+            small = {};
         }
     }
 
@@ -279,7 +289,7 @@ PanelWindow {
 
             anchors.fill: parent
             visible: false
-            source: root.current !== "" ? "file://" + root.current : ""
+            source: root.current !== "" ? "file://" + root.view(root.current) : ""
             sourceSize.width: 480
             fillMode: Image.PreserveAspectCrop
             asynchronous: true
@@ -330,7 +340,7 @@ PanelWindow {
                 required property string modelData
 
                 visible: false
-                source: modelData
+                source: root.view(modelData)
             }
         }
 
@@ -354,7 +364,7 @@ PanelWindow {
                 y: root.midY + Math.sign(q) * root.at(root.themeY, q) - height / 2
                 opacity: 1 - Math.max(0, Math.abs(q) - 1)
                 slant: Math.min(1, Math.abs(q))
-                source: Math.abs(q) < 1.9 ? root.shownFor(modelData.id) : ""
+                source: Math.abs(q) < 1.9 ? root.view(root.shownFor(modelData.id)) : ""
 
                 Stripes {
                     card: themeCard
@@ -392,7 +402,7 @@ PanelWindow {
                 flatY: root.midY + Math.sign(q) * root.at(root.themeY, q) - flatHeight / 2
                 fade: (middle ? 1 : 1 - Math.min(1, root.themeShift * 2)) * (1 - Math.max(0, Math.abs(p) - 2))
                 slant: Math.min(1, Math.abs(q))
-                source: Math.abs(p) < 3 ? modelData : ""
+                source: Math.abs(p) < 3 ? root.view(modelData) : ""
                 theta: -Math.sign(p) * root.at(root.wallTheta, p)
                 arc: root.ringArc * root.at(root.wallScale, p)
                 cardHeight: root.ringHeight * root.at(root.wallScale, p)

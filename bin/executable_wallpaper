@@ -20,7 +20,7 @@ shuffle_flag="$state/wallpaper/shuffle"
 interval_file="$state/wallpaper/interval"
 
 usage() {
-    echo "usage: wallpaper apply | pick <image> [output|focused] | shuffle [on|off|status] | interval [seconds] | list <output|focused> <theme>... | daemon" >&2
+    echo "usage: wallpaper apply | pick <image> [output|focused] | shuffle [on|off|status] | interval [seconds] | list <output|focused> <theme>... | thumbs <theme>... | daemon" >&2
     exit 2
 }
 
@@ -31,6 +31,26 @@ dir_for() {
         *'{theme}'*) printf '%s\n' "${WALLPAPER_DIR%%\{theme\}*}$theme${WALLPAPER_DIR#*\{theme\}}" ;;
         *) printf '%s\n' "$WALLPAPER_DIR" ;;
     esac
+}
+
+# openbsd: the switcher shows 960 px JPEG copies, made once by vips; decoding the wallpapers themselves on open
+# took seconds on nemo. Each copy is named after the path's checksum: a % in the name would turn into a URL escape in QML
+thumbs_dir="${XDG_CACHE_HOME:-$HOME/.cache}/wallpaper-thumbs"
+thumb_of() {
+    printf '%s/%s.jpg\n' "$thumbs_dir" "$(printf %s "$1" | cksum | tr ' ' -)"
+}
+
+# the copies of every theme's pool that are missing or older than their image, one at a time
+thumbs() {
+    command -v vips >/dev/null || return 0
+    mkdir -p "$thumbs_dir"
+    for theme in "$@"; do
+        list_pool "$(dir_for)" | while IFS= read -r f; do
+            t="$(thumb_of "$f")"
+            [ "$t" -nt "$f" ] && continue
+            vips thumbnail "$f" "$t.$$.jpg[Q=85]" 960 && mv -f "$t.$$.jpg" "$t" || rm -f "$t.$$.jpg"
+        done
+    done
 }
 
 choice_file() {
@@ -120,7 +140,7 @@ pick)
     awww img -o "$out" "$img"
     ;;
 list)
-    # theme, 1 if it is the remembered pick, path
+    # theme, 1 if it is the remembered pick, path, and the small copy once it exists
     # freebsd: the output only chose a per-output pool, so it is not resolved
     [ "$#" -ge 2 ] || usage
     shift 2
@@ -130,10 +150,15 @@ list)
         { read -r saved <"$(choice_file "$dir")"; } 2>/dev/null
         list_pool "$dir" | while IFS= read -r f; do
             if [ "$f" = "$saved" ]; then m=1; else m=0; fi
-            printf '%s\t%s\t%s\n' "$theme" "$m" "$f"
+            t="$(thumb_of "$f")"
+            [ "$t" -nt "$f" ] || t=""
+            printf '%s\t%s\t%s\t%s\n' "$theme" "$m" "$f" "$t"
         done
     done
+    # new images get their copy for the next open; detached, so the switcher does not wait on it
+    thumbs "$@" >/dev/null 2>&1 &
     ;;
+thumbs) shift; thumbs "$@" ;;
 shuffle)
     case "${2:-on}" in
     on) mkdir -p "${shuffle_flag%/*}" && touch "$shuffle_flag" && grow && apply ;;
@@ -166,6 +191,8 @@ daemon)
         sleep 1
     done
     apply
+    # the switcher's copies before it is first opened
+    thumbs $(jq -r 'keys[]' "${XDG_CONFIG_HOME:-$HOME/.config}/theming/themes.json" 2>/dev/null) >/dev/null 2>&1 &
     # retry for late monitors
     sleep 3
     apply
