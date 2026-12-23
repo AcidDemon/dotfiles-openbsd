@@ -9,7 +9,9 @@ Item {
 
     property string source: ""
     // one size for every card, so a theme card and the preview share a decoded image
-    property int sourceWidth: 2048
+    // openbsd: wider than the middle card on nemo (806 px of 1920), and a half or a quarter of 1920 and 3840 px
+    // JPEGs, so libjpeg decodes at that scale instead of in full; 2048 made it decode every 4K JPEG whole
+    property int sourceWidth: 960
     // 0..1
     property real slant: 0
     property real radius: 14

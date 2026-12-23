@@ -321,6 +321,19 @@ PanelWindow {
             onClicked: root.switcher.open = false
         }
 
+        // openbsd: every wallpaper decoded once at startup and held, so no card opens black while nemo decodes it;
+        // same Card, so the same cache key. ponytail: about 2 MB per wallpaper, held for good
+        Repeater {
+            model: Object.values(root.walls).flat()
+
+            delegate: Card {
+                required property string modelData
+
+                visible: false
+                source: modelData
+            }
+        }
+
         // the other themes, each with its remembered wallpaper
         Repeater {
             model: root.themes
