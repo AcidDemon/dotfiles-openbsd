@@ -17,7 +17,8 @@ function claude() {
     args="$args '$(printf '%s' "$arg" | sed "s/'/'\\\\''/g")'"
   done
   if [ $# -eq 0 ]; then
-    ssh -t claude-vm tmux new-session -A -s claude claude
+    # -u: ssh with a command skips /etc/profile, so the VM has no UTF-8 LANG and tmux would drop every non-ASCII glyph
+    ssh -t claude-vm tmux -u new-session -A -s claude claude
   elif [ -t 0 ]; then
     ssh -t claude-vm "claude$args"
   else

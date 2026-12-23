@@ -29,6 +29,11 @@ jq -cS --arg id "$id" '.[$id] | .colors + {scheme, polarity, muted}' "$themes" >
 	&& mv -f "$state/palette.json.tmp" "$state/palette.json" || die "cannot write $state/palette.json"
 printf '%s\n' "$id" > "$state/current.tmp" && mv -f "$state/current.tmp" "$state/current" || die "cannot write $state/current"
 
+# the wallpaper does not wait for chezmoi either
+if [ -x "$HOME/bin/wallpaper" ]; then
+	WALLPAPER_THEME="$id" "$HOME/bin/wallpaper" apply >/dev/null 2>&1 &
+fi
+
 err="${TMPDIR:-/tmp}/theme-switch.$$"
 trap 'rm -f "$err"' EXIT
 src=$(chezmoi source-path 2>"$err") || die "chezmoi source-path failed: $(tail -n 3 "$err")"
@@ -70,7 +75,4 @@ for f in assets gtk.css gtk-dark.css thumbnail.png; do
 	if [ -n "$dir" ] && [ -e "$dir/$f" ] && [ ! -e "$g4/$f" ]; then ln -s "$dir/$f" "$g4/$f"; fi
 done
 
-if [ -x "$HOME/bin/wallpaper" ]; then
-	WALLPAPER_THEME="$id" "$HOME/bin/wallpaper" apply >/dev/null 2>&1 &
-fi
 exit 0
