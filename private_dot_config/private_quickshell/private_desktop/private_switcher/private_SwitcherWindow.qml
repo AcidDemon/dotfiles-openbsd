@@ -107,7 +107,8 @@ PanelWindow {
         themeMotion.enabled = false;
         wallMotion.enabled = false;
         themeStep = Math.max(0, themes.findIndex(t => t.id === activeTheme));
-        wallStep = Math.max(0, chosen[theme.id] ?? 0);
+        // activeTheme, not theme.id: onActiveThemeChanged runs this while the window is still being built and theme is unset
+        wallStep = Math.max(0, chosen[activeTheme] ?? 0);
         themeMotion.enabled = true;
         wallMotion.enabled = true;
         touched = false;
@@ -334,7 +335,8 @@ PanelWindow {
         // openbsd: every wallpaper decoded once at startup and held, so no card opens black while nemo decodes it;
         // same Card, so the same cache key. ponytail: about 2 MB per wallpaper, held for good
         Repeater {
-            model: Object.values(root.walls).flat()
+            // spread, Qt's JS engine has no Array.flat()
+            model: [].concat(...Object.values(root.walls))
 
             delegate: Card {
                 required property string modelData

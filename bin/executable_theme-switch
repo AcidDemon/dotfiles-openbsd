@@ -34,7 +34,8 @@ if [ -x "$HOME/bin/wallpaper" ]; then
 	WALLPAPER_THEME="$id" "$HOME/bin/wallpaper" apply >/dev/null 2>&1 &
 fi
 
-err="${TMPDIR:-/tmp}/theme-switch.$$"
+# not in /tmp: a symlink planted there under this name would take the 2> writes below
+err="$state/theme-switch.$$.err"
 trap 'rm -f "$err"' EXIT
 src=$(chezmoi source-path 2>"$err") || die "chezmoi source-path failed: $(tail -n 3 "$err")"
 # dot entries are never deployed (.chezmoitemplates holds the partial itself)

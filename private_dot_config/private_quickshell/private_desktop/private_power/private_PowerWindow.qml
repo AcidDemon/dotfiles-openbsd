@@ -85,9 +85,9 @@ PanelWindow {
                 property real inset: hovered ? 0 : 50
                 property real corner: hovered ? 36 : 0
 
-                // whole pixels, fractional tile edges showed as seams
-                width: Math.round((index + 1) * parent.width / root.actions.length) - Math.round(index * parent.width / root.actions.length)
-                height: parent.height
+                // whole pixels, fractional tile edges showed as seams; no parent while a closing menu is torn down
+                width: parent ? Math.round((index + 1) * parent.width / root.actions.length) - Math.round(index * parent.width / root.actions.length) : 0
+                height: parent?.height ?? 0
 
                 Item {
                     anchors.fill: parent
