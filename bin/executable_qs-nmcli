@@ -6,7 +6,12 @@ set -u
 w=$(ifconfig wlan 2>/dev/null | sed -n 's/^\([a-z][a-z0-9]*\): .*/\1/p' | head -n1)
 up=$(route -n get -inet default 2>/dev/null | awk '$1 == "interface:" { print $2 }')
 gw=$(route -n get -inet default 2>/dev/null | awk '$1 == "gateway:" { print $2 }')
-join() { ifconfig "$1" 2>/dev/null | sed -n 's/.*ieee80211: join \(.*\) chan \([0-9]*\) bssid [^ ]* \([0-9]*\)%.*/\1|\2|\3/p' | sed 's/^"\(.*\)"|/\1|/'; }
+# ifconfig says nwid instead of join for a network set with nwid, and gives dBm instead of % when the driver has no RSSI scale
+join() {
+    ifconfig "$1" 2>/dev/null | sed -nE 's/.*ieee80211: (join|nwid) (.*) chan ([0-9]+) bssid [^ ]+ (-?[0-9]+)(%|dBm).*/\2|\3|\4|\5/p' |
+        awk -F'|' '{ s = $3; if ($4 == "dBm") { s = 2 * (s + 100); s = s < 0 ? 0 : s > 100 ? 100 : s }
+            sub(/^"/, "", $1); sub(/"$/, "", $1); print $1 "|" $2 "|" s }'
+}
 case "$*" in
 *"device show")
     for i in $(printf '%s\n' "$up" "$w" | awk 'NF && !seen[$0]++'); do

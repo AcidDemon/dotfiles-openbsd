@@ -6,9 +6,7 @@ import qs.theme
 Plastic {
     id: root
 
-    // openbsd: "" folds the dock to a row of its keys, the default while no timer runs, so nemo's short
-    // screen keeps room for notifications; ted opens on the calendar
-    property string page: ShellTimer.phase === "idle" ? "" : "timer"
+    property string page: ShellTimer.phase === "idle" ? "calendar" : "timer"
 
     signal releaseFocus
 
@@ -17,7 +15,7 @@ Plastic {
         else root.releaseFocus();
     }
 
-    implicitHeight: page === "" ? 62 : 252
+    implicitHeight: 252
     color: Base16.base01
     radius: 14
     depth: 3
@@ -30,18 +28,16 @@ Plastic {
         }
         spacing: 10
 
-        GridLayout {
+        ColumnLayout {
             Layout.alignment: Qt.AlignTop
-            columns: root.page === "" ? 3 : 1
-            rowSpacing: 6
-            columnSpacing: 6
+            spacing: 6
 
             Keycap {
                 Layout.preferredWidth: 42
                 Layout.preferredHeight: 42
                 glyph: "\u{F00ED}"
                 active: root.page === "calendar"
-                onClicked: root.page = root.page === "calendar" ? "" : "calendar"
+                onClicked: root.page = "calendar"
             }
 
             Keycap {
@@ -49,7 +45,7 @@ Plastic {
                 Layout.preferredHeight: 42
                 glyph: "\u{F13AB}"
                 active: root.page === "timer"
-                onClicked: root.page = root.page === "timer" ? "" : "timer"
+                onClicked: root.page = "timer"
             }
 
             Keycap {
@@ -57,14 +53,13 @@ Plastic {
                 Layout.preferredHeight: 42
                 glyph: "\u{F0756}"
                 active: root.page === "todo"
-                onClicked: root.page = root.page === "todo" ? "" : "todo"
+                onClicked: root.page = "todo"
             }
         }
 
         Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            visible: root.page !== ""
 
             MonthCard {
                 anchors.fill: parent
