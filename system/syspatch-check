@@ -1,0 +1,22 @@
+#!/bin/sh
+# Shows a desktop notification when base system patches are missing; installs nothing.
+# root's crontab runs this hourly. A laptop sleeps through a fixed time, so check
+# whenever the last check is over 20 h old, someone is logged in and the network is up:
+#   @hourly /usr/local/sbin/syspatch-check
+stamp=/var/db/syspatch-check.last
+[ -n "$(find "$stamp" -mmin -1200 2>/dev/null)" ] && exit 0
+
+# niri starts notify-send itself, so it gets the session's user and D-Bus
+s=$(ls -t /tmp/xdg-*/niri.*.sock 2>/dev/null | head -n 1)
+[ -S "$s" ] || exit 0
+nc -z -w 5 cdn.openbsd.org 443 >/dev/null 2>&1 || exit 0
+
+if out=$(syspatch -c 2>&1); then
+    title="OpenBSD patches missing" text="$(echo $out). Run os-update in a terminal."
+else
+    title="OpenBSD patch check failed" text=$out
+fi
+[ -z "$out" ] ||
+    NIRI_SOCKET=$s timeout 3 /usr/local/bin/niri msg action spawn -- \
+        notify-send -u critical -a syspatch "$title" "$text" || exit 1
+touch "$stamp"

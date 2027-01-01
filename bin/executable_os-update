@@ -1,0 +1,24 @@
+#!/bin/sh
+# Update base system, firmware and packages. Run it by hand: doas and pkg_add ask questions.
+
+# syspatch picks its kernel files by the running kernel: under NEMO it marks a patch as installed
+# without patching the stock /bsd
+case $(sysctl -n kern.osversion) in
+GENERIC.MP#*)
+    # it also fails after updating itself; the second run installs the rest
+    doas syspatch || doas syspatch
+    ;;
+*)
+    echo "os-update: custom kernel running, syspatch skipped. Reboot, type 'boot /bsd' at the boot> prompt, run this again." >&2
+    ;;
+esac
+
+doas fw_update
+
+# a newer official package replaces a port built here (niri, quickshell, sddm, ...), so show the list first
+doas pkg_add -un
+printf 'Install these package updates? [y/N] '
+read -r answer
+case $answer in
+[yY]*) doas pkg_add -u ;;
+esac

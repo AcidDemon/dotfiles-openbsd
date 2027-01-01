@@ -282,6 +282,8 @@ out of escalation entirely. Check with `doas doas -C /usr/local/etc/doas.conf`.
 | `private_dot_config/private_niri/` | compositor config |
 | `private_dot_config/private_quickshell/private_desktop/` | the shell, forked from the nixfiles QML |
 | `bin/executable_qs-*` | the scripts between the shell and FreeBSD: sysctl, pactl, ifconfig, doas |
+| `bin/executable_os-update` | `syspatch`, `fw_update` and `pkg_add -u` in one go; skips `syspatch` on the NEMO kernel |
+| `system/syspatch-check` | hourly root cron job, notifies when base patches are missing; install by hand to `/usr/local/sbin` |
 | `bin/executable_theme-switch`, `bin/executable_wallpaper` | theme and wallpaper switching |
 | `private_dot_config/private_theming/private_themes.json`, `.chezmoitemplates/theme` | the theme data, and the partial every themed template includes |
 | `run_onchange_after_build-bat-cache.sh.tmpl` | builds the bat cache so the Catppuccin theme is found |
