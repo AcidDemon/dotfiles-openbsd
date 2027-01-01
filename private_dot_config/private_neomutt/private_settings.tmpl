@@ -25,6 +25,10 @@ set new_mail_command=""
 # Wider from field (23 chars instead of default 15)
 set index_format="%4C %Z %{%b %d} %-23.23L (%<l?%4l&%4c>) %s"
 
+# doubled backslash survives the rc tokenizer
+subscribe "^freebsd-[a-z0-9-]+@freebsd\\.org$"
+subscribe "^(announce|bugs|misc|ports|source-changes|tech)@openbsd\\.org$"
+
 # Register mailboxes for all accounts
 unmailboxes *
 {{ range $id.mail.accounts }}

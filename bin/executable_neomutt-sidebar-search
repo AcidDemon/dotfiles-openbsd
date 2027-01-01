@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
-sep_dir="$HOME/.cache/neomutt/separators/search"
+# separator above the virtual mailboxes: source "neomutt-sidebar-search [label]|"
+l=${1:-search}
+dots='·························'
+sep_dir="$HOME/.cache/neomutt/separators/$l"
 mkdir -p "$sep_dir"/{cur,new,tmp}
-echo 'named-mailboxes "··· search ···················" "'"$sep_dir"'"'
+printf 'named-mailboxes "··· %s %s" "%s"\n' "$l" "${dots:0:$((25 - ${#l}))}" "$sep_dir"

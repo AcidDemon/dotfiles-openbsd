@@ -1,4 +1,5 @@
 set nm_default_uri="notmuch://{{ .chezmoi.homeDir }}/.mail"
+set nm_query_type=threads
 
 source "neomutt-sidebar-search|"
 
@@ -7,3 +8,24 @@ virtual-mailboxes \
   "  unread"      "notmuch://?query=tag:unread and not tag:trash" \
   "  sent"        "notmuch://?query=tag:sent" \
   "  newsletters" "notmuch://?query=tag:newsletters"
+
+source "neomutt-sidebar-search freebsd|"
+
+virtual-mailboxes \
+  "  announce"  "notmuch://?query=List:freebsd-announce" \
+  "  questions" "notmuch://?query=List:freebsd-questions" \
+  "  hackers"   "notmuch://?query=List:freebsd-hackers" \
+  "  stable"    "notmuch://?query=List:freebsd-stable" \
+  "  security"  "notmuch://?query=List:freebsd-security" \
+  "  all"       "notmuch://?query=List:freebsd and tag:unread"
+
+source "neomutt-sidebar-search openbsd|"
+
+virtual-mailboxes \
+  "  announce"       "notmuch://?query=List:announce.openbsd" \
+  "  misc"           "notmuch://?query=List:misc.openbsd" \
+  "  tech"           "notmuch://?query=List:tech.openbsd" \
+  "  ports"          "notmuch://?query=List:ports.openbsd" \
+  "  bugs"           "notmuch://?query=List:bugs.openbsd" \
+  "  source-changes" "notmuch://?query=List:source-changes.openbsd" \
+  "  all"            "notmuch://?query=List:openbsd and tag:unread"

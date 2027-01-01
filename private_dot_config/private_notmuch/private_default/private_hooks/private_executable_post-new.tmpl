@@ -3,6 +3,9 @@
 export NOTMUCH_CONFIG="$HOME/.config/notmuch/default/config"
 export NMBGIT="$HOME/.local/share/notmuch/nmbug"
 
-notmuch tag +newsletters -- tag:inbox and list:"newsletter.*"
+notmuch tag +newsletters -- tag:inbox and List:newsletter
 
-notmuch tag +sent -- {{ range $i, $a := $id.mail.accounts }}{{ if $i }} or {{ end }}from:{{ $a.addr }}{{ end }}
+# ted sorts these out of INBOX
+notmuch tag -inbox -- '(from:amazon.de or from:amazon.com or List:freebsd or List:openbsd) and not folder:/INBOX/'
+
+notmuch tag +sent -- '({{ range $i, $a := $id.mail.accounts }}{{ if $i }} or {{ end }}from:{{ $a.addr }}{{ end }}) and folder:/Sent/'
