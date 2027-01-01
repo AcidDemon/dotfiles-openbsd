@@ -1,5 +1,9 @@
+local server = "/usr/local/lib/node_modules/@github/copilot-language-server/dist/language-server.js"
+
 return {
   "zbirenbaum/copilot.lua",
+  -- openbsd: no package ships the server; without this check every first insert shows an error
+  cond = vim.uv.fs_stat(server) ~= nil,
   -- lazy: the server starts on the first insert
   event = "InsertEnter",
   cmd = "Copilot",
@@ -9,7 +13,7 @@ return {
             -- pkg github-copilot-language-server builds its native modules for freebsd
             server = {
               type = "nodejs",
-              custom_server_filepath = "/usr/local/lib/node_modules/@github/copilot-language-server/dist/language-server.js",
+              custom_server_filepath = server,
             },
             suggestion = {
               enabled = true,

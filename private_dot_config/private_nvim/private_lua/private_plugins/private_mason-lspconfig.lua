@@ -16,9 +16,7 @@ return {
       "html",
       "jsonls",
       "perlnavigator",
-      "powershell_es",
       "prismals",
-      "sqlls",
       "tailwindcss",
       "ts_ls",
       "vimls",
@@ -26,6 +24,10 @@ return {
     }
     -- freebsd: Mason builds this from source; without go the install fails with an ERROR on every start
     if vim.fn.executable("go") == 1 then table.insert(ensure_installed, "dagger") end
+    -- openbsd: no sqlls. It compiles sqlite3 from source, never finished here, and the install restarted on
+    -- every launch and held up :q
+    -- openbsd: no PowerShell here, and lsp.lua starts the server only with pwsh
+    if vim.fn.executable("pwsh") == 1 then table.insert(ensure_installed, "powershell_es") end
     -- freebsd: no nil_ls. Its build.rs runs `nix eval` to list the builtins, and there is no nix here;
     -- nixd has no FreeBSD build either, so .nix files get no language server
     -- (lsp.lua keeps nil_ls configured: it starts only if a nil binary appears on PATH)
