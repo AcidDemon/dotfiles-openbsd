@@ -8,6 +8,6 @@ set -e
 
 crontab - <<'CRON'
 PATH=/bin:/sbin:/usr/bin:/usr/sbin:/usr/local/bin
-@hourly S=/tmp/xdg-$(id -un)/qutebrowser/ipc-$(/sbin/md5 -qs "$(id -un)"); [ -S "$S" ] && [ -z "$(find ~/.local/share/qutebrowser/adblock-cache.dat -mtime -7 2>/dev/null)" ] && printf '{"args":[":adblock-update"],"target_arg":null,"protocol_version":1}\n' | /usr/bin/nc -NU -w 10 "$S" >/dev/null 2>&1
+@hourly S=/tmp/xdg-$(id -un)/qutebrowser/ipc-$(md5 -qs "$(id -un)"); [ -S "$S" ] && [ -z "$(find ~/.local/share/qutebrowser/adblock-cache.dat -mtime -7 2>/dev/null)" ] && printf '{"args":[":adblock-update"],"target_arg":null,"protocol_version":1}\n' | /usr/bin/nc -NU -w 10 "$S" >/dev/null 2>&1
 */5 * * * * mbsync -aq 2>&1 | logger -p mail.info -t mbsync; notmuch new --quiet 2>&1 | logger -p mail.info -t notmuch
 CRON
