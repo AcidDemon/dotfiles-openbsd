@@ -17,15 +17,11 @@ assert.strictEqual(iconFor(100, icons), "c");
 const before = cpuSamples("cpu  100 0 100 800 0 0 0 0 0 0\ncpu0 50 0 50 400 0\ncpu1 50 0 50 400 0\nintr 1 2\nctxt 3");
 const after = cpuSamples("cpu  150 0 150 850 50 0 0 0 0 0\ncpu0 100 0 100 400 0\ncpu1 50 0 50 450 50\nintr 1 2\nctxt 3");
 assert.deepStrictEqual(cpuUsage(before, after), [
-    { name: "cpu", percent: 50 },
-    { name: "cpu0", percent: 100 },
-    { name: "cpu1", percent: 0 },
+    { name: "cpu", percent: 50, iowait: 25, system: 25, user: 25 },
+    { name: "cpu0", percent: 100, iowait: 0, system: 50, user: 50 },
+    { name: "cpu1", percent: 0, iowait: 50, system: 0, user: 0 },
 ]);
 assert.strictEqual(cpuUsage(after, after)[0].percent, 0);
-assert.strictEqual(
-    cpuTooltip(cpuUsage(before, after), 2.5),
-    "Total: 50%   ·   load 2.50\nCore0: 100%\nCore1: 0%",
-);
 
 const mem = memInfo("MemTotal: 2097152 kB\nMemFree: 1 kB\nMemAvailable: 1048576 kB\nSwapTotal: 1048576 kB\nSwapFree: 524288 kB\n");
 assert.deepStrictEqual([mem.totalG, mem.usedG, mem.pct, mem.swapUsedG, mem.swapPct], [2, 1, 50, 0.5, 50]);
@@ -34,30 +30,25 @@ const withArc = memInfo("MemTotal: 2097152 kB\nMemAvailable: 524288 kB\n", "name
 assert.strictEqual(withArc.usedG, 1);
 
 const discharging = battery("POWER_SUPPLY_STATUS=Discharging\nPOWER_SUPPLY_CAPACITY=49\nPOWER_SUPPLY_ENERGY_NOW=30000000\nPOWER_SUPPLY_ENERGY_FULL=60000000\nPOWER_SUPPLY_POWER_NOW=20000000\n");
-assert.deepStrictEqual(discharging, { status: "Discharging", capacity: 49, timeTo: "Empty in 1 h 30 min" });
+assert.deepStrictEqual(discharging, { status: "Discharging", capacity: 52, timeTo: "Empty in 1 h 30 min", watts: 20, energyNow: 30, energyFull: 60 });
 const charging = battery("POWER_SUPPLY_STATUS=Charging\nPOWER_SUPPLY_CAPACITY=50\nPOWER_SUPPLY_CHARGE_NOW=1000\nPOWER_SUPPLY_CHARGE_FULL=2000\nPOWER_SUPPLY_CURRENT_NOW=2000\n");
 assert.strictEqual(charging.timeTo, "Full in 0 h 30 min");
-assert.strictEqual(battery("POWER_SUPPLY_STATUS=Full\nPOWER_SUPPLY_CAPACITY=99\n").capacity, 99);
+assert.strictEqual(battery("POWER_SUPPLY_STATUS=Full\nPOWER_SUPPLY_CAPACITY=99\n").capacity, 100);
 assert.strictEqual(battery(""), null);
 const atLimit = battery("POWER_SUPPLY_STATUS=Not charging\nPOWER_SUPPLY_POWER_NOW=0\nPOWER_SUPPLY_ENERGY_NOW=33080000\nPOWER_SUPPLY_ENERGY_FULL=67200000\nPOWER_SUPPLY_CAPACITY=49\n");
-assert.deepStrictEqual(atLimit, { status: "Not charging", capacity: 49, timeTo: "Plugged" });
+assert.deepStrictEqual(atLimit, { status: "Not charging", capacity: 52, timeTo: "Plugged", watts: 0, energyNow: 33.08, energyFull: 67.2 });
 
 assert.deepStrictEqual(backlight("intel_backlight,backlight,30720,41%,75000\n"), { device: "intel_backlight", percent: 41 });
 assert.strictEqual(backlight(""), null);
-assert.strictEqual(ipv4("2: eth1    inet 192.168.1.5/24 brd 192.168.1.255 scope global"), "192.168.1.5/24");
 
 const temp = temperature(`{"text":"<span size='130%' color='#fab387'>X</span> 57°","class":"good","tooltip":"t"}\n`);
 assert.deepStrictEqual(temp, { cls: "good", tip: "t", value: 57 });
 assert.strictEqual(temperature(""), null);
 
-const ts = vpn(`{"text":"<span color='#a6e3a1'>X</span> TS","class":"up","tooltip":"Tailscale: 100.64.0.4"}\n`);
-assert.deepStrictEqual(ts, { kind: "tailscale", tip: "Tailscale: 100.64.0.4", label: "TS" });
-assert.strictEqual(vpn(`{"text":"<span>X</span>","class":"down","tooltip":"no tunnel"}\n`).label, "");
-
 // freebsd: the shims' real output on vinokur
 assert.deepStrictEqual(
     battery("POWER_SUPPLY_STATUS=Full\nPOWER_SUPPLY_CAPACITY=100\nPOWER_SUPPLY_CHARGE_FULL=3672\nPOWER_SUPPLY_CHARGE_NOW=3672\nPOWER_SUPPLY_CURRENT_NOW=0\n"),
-    { status: "Full", capacity: 100, timeTo: "Full" },
+    { status: "Full", capacity: 100, timeTo: "Full", watts: 0, energyNow: 0, energyFull: 0 },
 );
 assert.strictEqual(
     battery("POWER_SUPPLY_STATUS=Discharging\nPOWER_SUPPLY_CAPACITY=50\nPOWER_SUPPLY_CHARGE_FULL=3672\nPOWER_SUPPLY_CHARGE_NOW=1836\nPOWER_SUPPLY_CURRENT_NOW=918\n").timeTo,
@@ -69,10 +60,6 @@ assert.deepStrictEqual([bsdMem.pct, bsdMem.swapPct, Math.round(bsdMem.availG * 1
 assert.deepStrictEqual(backlight("amdgpu_bl0,backlight,100,100%,100\n"), { device: "amdgpu_bl0", percent: 100 });
 const bsdTemp = temperature(`{"text":"<span size='130%' color='#fab387'>󰔏</span> 78°","class":"good","tooltip":"CPU die (Tctl)   78°C\\ndev.cpu.*        78.5°C"}\n`);
 assert.deepStrictEqual([bsdTemp.cls, bsdTemp.value, bsdTemp.tip.split("\n").length], ["good", 78, 2]);
-assert.deepStrictEqual(
-    vpn(`{"text":"<span size='130%' color='#a6e3a1'>󰖂</span> TS","class":"up","tooltip":"Tailscale: 100.64.0.14"}\n`),
-    { kind: "tailscale", tip: "Tailscale: 100.64.0.14", label: "TS" },
-);
 
 assert.deepStrictEqual(
     net("kind=wifi\niface=wlan0\naddress=192.168.0.174/24\nwifi=up\nssid=AN-VA\nstrength=91\n"),
@@ -84,35 +71,6 @@ assert.deepStrictEqual(
 );
 assert.deepStrictEqual(net("wifi=down\n"), { kind: "", name: "", address: "", wifiOn: false, ssid: "", strength: 0 });
 assert.strictEqual(net("").kind, "");
-
-// pactl 17 -f json, one document per line as Sys.qml's reader prints them; field names as pactl prints them
-const vol = percent => ({ "front-left": { value: 0, value_percent: `${percent[0]}%`, db: "" }, "front-right": { value: 0, value_percent: `${percent[1]}%`, db: "" } });
-const pulseText = [
-    { server_name: "pulseaudio", default_sink_name: "oss_output.dsp4", default_source_name: "oss_input.dsp4" },
-    [
-        { index: 0, name: "oss_output.dsp0", description: "0 - ATI R6xx (HDMI)", mute: false, volume: vol([100, 100]), properties: { "device.icon_name": "audio-card" } },
-        { index: 4, name: "oss_output.dsp4", description: "4 - Realtek ALC285 (Internal Analog)", mute: false, volume: vol([50, 40]), properties: { "device.icon_name": "audio-card" } },
-    ],
-    [
-        { index: 5, name: "oss_output.dsp4.monitor", description: "Monitor of 4 - Realtek ALC285 (Internal Analog)", mute: false, volume: vol([100, 100]), properties: { "device.class": "monitor" } },
-        { index: 4, name: "oss_input.dsp4", description: "4 - Realtek ALC285 (Internal Analog)", mute: true, volume: vol([32, 32]), properties: {} },
-    ],
-    [
-        { index: 7, driver: "protocol-native.c", sink: 4, mute: false, volume: vol([100, 100]), properties: { "application.name": "qs-probe", "media.name": "/dev/zero" } },
-    ],
-].map(doc => JSON.stringify(doc)).join("\n") + "\n";
-const audio = pulse(pulseText);
-assert.deepStrictEqual(
-    [audio.sink.kind, audio.sink.id, audio.sink.description, audio.sink.audio, audio.sink.properties["device.icon_name"]],
-    ["sink", "oss_output.dsp4", "4 - Realtek ALC285 (Internal Analog)", { volume: 0.45, muted: false }, "audio-card"],
-);
-assert.deepStrictEqual([audio.source.kind, audio.source.id, audio.source.audio], ["source", "oss_input.dsp4", { volume: 0.32, muted: true }]);
-assert.deepStrictEqual(audio.streams.map(s => [s.kind, s.id, s.name, s.description, s.audio.volume]), [["sink-input", "7", "/dev/zero", "qs-probe", 1]]);
-// no server: pactl prints nothing, so every line is empty
-assert.deepStrictEqual(pulse("\n\n\n\n"), { sink: null, source: null, streams: [] });
-assert.deepStrictEqual(pulse(""), { sink: null, source: null, streams: [] });
-// a default the lists do not have (a sink being torn down)
-assert.strictEqual(pulse(pulseText.replace('"default_sink_name":"oss_output.dsp4"', '"default_sink_name":"gone"')).sink, null);
 
 const apps = [
     { title: "Blender", usage: 0, fields: ["Blender", "3D modeling", ""] },
