@@ -2,7 +2,7 @@
 # Shows a desktop notification when base system patches are missing; installs nothing.
 # root's crontab runs this hourly. A laptop sleeps through a fixed time, so check
 # whenever the last check is over 20 h old, someone is logged in and the network is up:
-#   @hourly /usr/local/sbin/syspatch-check
+#   ~ * * * * -ns /usr/local/sbin/syspatch-check
 stamp=/var/db/syspatch-check.last
 [ -n "$(find "$stamp" -mmin -1200 2>/dev/null)" ] && exit 0
 

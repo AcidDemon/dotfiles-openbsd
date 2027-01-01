@@ -1,0 +1,86 @@
+#!/bin/sh
+# Rebuild /bsd.nemo (kernel/ in the dotfiles) when it lacks kernel errata of the installed release or
+# changes in kernel/. syspatch only updates the stock /bsd. os-update runs this last.
+set -eu
+
+# not uname -r: after sysupgrade the old /bsd.nemo can still be the running kernel
+rel=$(echo 'x:; @echo $(OSREV)' | make -f -)
+url=https://cdn.openbsd.org/pub/OpenBSD
+key=/etc/signify/openbsd-$(echo "$rel" | tr -d .)-base.pub
+nemo=$(chezmoi source-path)/kernel
+built=/var/db/nemo-kernel.id
+w=$HOME/.cache/nemo-kernel
+
+ask() {
+    printf '%s [y/N] ' "$1"
+    read -r answer
+    case $answer in
+    [yY]*) ;;
+    *) return 1 ;;
+    esac
+}
+
+rm -rf "$w"
+mkdir -p "$w/errata"
+cd "$w"
+
+if ftp -V -o errata.tgz "$url/patches/$rel.tar.gz"; then
+    tar xzf errata.tgz
+else
+    echo "nemo-kernel: no errata for $rel. Normal only until the first one after a release appears." >&2
+    ask "Go on without them?" || exit 1
+fi
+
+# signify writes the patch only if the signature is good; in a pipe its failure would go unnoticed
+for sig in "$rel"/*/*.patch.sig; do
+    [ -e "$sig" ] || continue
+    case $sig in
+    */common/* | */amd64/*) ;;
+    *) continue ;;
+    esac
+    p=errata/$(basename "$sig" .sig)
+    signify -Veq -p "$key" -x "$sig" -m "$p"
+    grep -q '^Index: sys/' "$p" || rm "$p"
+done
+
+id="$rel $(find errata "$nemo" -type f | sort | xargs cat | sha256 -q)"
+if [ -e /bsd.nemo ] && [ "$id" = "$(cat "$built" 2>/dev/null)" ]; then
+    echo "nemo-kernel: /bsd.nemo is up to date"
+    rm -rf "$w"
+    exit 0
+fi
+ask "NEMO is outdated. Build it with all $(find errata -type f | wc -l | tr -d ' ') kernel fixes for $rel?" || exit 0
+
+ftp -o SHA256.sig "$url/$rel/SHA256.sig"
+ftp -o sys.tar.gz "$url/$rel/sys.tar.gz"
+signify -C -p "$key" -x SHA256.sig sys.tar.gz
+tar xzf sys.tar.gz
+
+# sys.tar.gz has only the kernel, so drop the userland parts of an erratum
+for p in errata/*.patch; do
+    [ -e "$p" ] || continue
+    echo "${p#errata/}"
+    awk '/^Index: /{k = /^Index: sys\//} k' "$p" | patch -s -f -p0
+done
+cp -R "$nemo/sys/." sys/
+# -F0: in a new release a fuzzy match could give vkbd a device number that is taken
+patch -s -f -F0 -p0 < "$nemo/vkbd.patch"
+
+cd "$w/sys/arch/amd64/conf"
+config -s "$w/sys" -b "$w/NEMO" NEMO
+cd "$w/NEMO"
+make -j"$(sysctl -n hw.ncpuonline)"
+
+# not make install: that replaces the stock /bsd, the fallback
+# .old stays the last NEMO that booted, a build that never ran does not replace it
+if [ ! -e /bsd.nemo.old ] || doas grep -qsF "$(sysctl -n kern.version | head -n 1)" /bsd.nemo; then
+    [ ! -e /bsd.nemo ] || doas cp -p /bsd.nemo /bsd.nemo.old
+fi
+doas install -F -m 700 bsd /bsd.nemo
+echo "$id" | doas tee "$built" >/dev/null
+cd
+rm -rf "$w"
+
+grep -q '^[^#]*bsd\.nemo *$' /etc/boot.conf 2>/dev/null ||
+    echo "nemo-kernel: /etc/boot.conf does not boot it, add: set image /bsd.nemo (remove it before sysupgrade)" >&2
+echo "nemo-kernel: installed, reboot to use it. If it does not boot, type 'boot /bsd.nemo.old' or 'boot /bsd' at the boot> prompt."
