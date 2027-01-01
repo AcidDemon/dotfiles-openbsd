@@ -9,14 +9,14 @@ sep="$HOME/.cache/neomutt/separators/$1"
 mkdir -p "$sep"/{cur,new,tmp}
 printf 'named-mailboxes "─── %s %s" "%s"\n' "$l" "${dashes:0:$((25 - ${#l}))}" "$sep"
 
-for f in INBOX Drafts Sent Spam Trash; do
+for f in INBOX Drafts Sent Junk Spam Trash; do
     [ -d "$d/$f" ] && printf 'named-mailboxes "  %s" "%s/%s"\n' "$f" "$d" "$f"
 done
 
 find "$d" -maxdepth 2 -type d -name cur \
     | sed "s|^$d/||;s|/cur$||" \
     | sort \
-    | grep -vE '^(INBOX|Drafts|Sent|Spam|Trash)$' \
+    | grep -vE '^(INBOX|Drafts|Sent|Junk|Spam|Trash)$' \
     | while read -r f; do
         printf 'named-mailboxes "  %s" "%s/%s"\n' "$f" "$d" "$f"
     done

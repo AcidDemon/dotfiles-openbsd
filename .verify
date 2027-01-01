@@ -39,7 +39,7 @@ chezmoi cat ~/.config/neomutt/accounts/hooks
 echo "--- sidebar sources ---"
 chezmoi cat ~/.config/neomutt/settings | grep 'neomutt-sidebar'
 echo "--- F-key macros ---"
-chezmoi cat ~/.config/neomutt/mappings | tail -3
+chezmoi cat ~/.config/neomutt/mappings | tail -4
 
 echo
 echo "=== 7. rendered notmuch / git / jj / iamb / weechat ==="
