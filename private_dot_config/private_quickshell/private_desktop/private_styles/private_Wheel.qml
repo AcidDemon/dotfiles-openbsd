@@ -49,10 +49,11 @@ Item {
     // where on its picture a name stands, and which corner of the name sits there
     property point labelAt: Qt.point(0.5, 0.96)
     property point labelCorner: Qt.point(0.5, 1)
-    // the picture of a style, drawn into the top of a card for a bar, and where the wallpaper lies behind it
-    property real drawingHeight: front.height
+    // where the wallpaper lies behind the picture of a style
     property rect wallpaperArea: Qt.rect(0, 0, front.width, front.height)
     property Item under: host.behind
+    // how far the front picture melts into the desktop behind it, which shows the same there
+    property real melt: 0
 
     function at(table, x) {
         x = Math.min(Math.abs(x), table.length - 1);
@@ -114,7 +115,6 @@ Item {
             // a card out of sight stands still, so nothing of it is worked out again while the ring turns
             readonly property real q: Math.abs(p) < root.reach ? p : root.reach
             readonly property real size: root.at(root.scales, q) * root.grow
-            readonly property bool built: root.host.built[root.part].includes(modelData)
             // gone before it comes round the back
             readonly property real leaving: Math.max(0, Math.min(1, (root.reach - Math.abs(q)) / 0.6)) * root.host.entered * root.shown
 
@@ -137,7 +137,8 @@ Item {
             selected: root.selected && Math.abs(q) < 0.5
             colors: root.host.frame
             // further round the ring a picture gets dimmer
-            fade: (0.45 + 0.55 * root.calm) * (1 - 0.4 * Math.min(1, Math.abs(q))) * leaving
+            fade: (0.45 + 0.55 * root.calm) * (1 - 0.4 * Math.min(1, Math.abs(q))) * leaving * (1 - root.melt * Math.max(0, 1 - Math.abs(q) / 0.5))
+            reachable: fade > 0.3 || root.melt > 0 && Math.abs(q) < 0.5
             labelShown: leaving
             gloss: root.host.gloss
             edge: root.host.edge
@@ -147,7 +148,7 @@ Item {
             under: root.under
             textSize: root.host.textSize
             label: (root.held && root.style === modelData ? "\u{F033E}  " : "") + Reels.label(root.part, modelData)
-            note: built ? "" : "not built yet"
+            note: Reels.picture(root.part, modelData) in root.host.pictures ? "" : "being drawn"
             labelAt: root.labelAt
             labelCorner: root.labelCorner
             onClicked: Math.abs(p) < 0.5 ? root.host.pickPart(root.part) : root.host.turnOne(root, Math.round(p))
@@ -155,11 +156,11 @@ Item {
 
             Sketch {
                 width: parent.width
-                height: root.drawingHeight
+                height: parent.height
                 host: root.host
                 part: root.part
                 style: card.modelData
-                needed: card.visible || root.host.warm
+                needed: root.host.reading > 1 || card.visible && (root.host.reading > 0 || Math.abs(card.q) < 0.5)
             }
         }
     }

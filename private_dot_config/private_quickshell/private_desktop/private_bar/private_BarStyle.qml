@@ -17,7 +17,7 @@ Singleton {
         slash: "Slash"
     })
     readonly property string style: saved.style
-    // shown instead of the saved one while the style machine is open
+    // drawn instead of the saved one in the style machine's pictures
     property string preview: ""
     readonly property string file: styles[preview || style] ?? "Classic"
 

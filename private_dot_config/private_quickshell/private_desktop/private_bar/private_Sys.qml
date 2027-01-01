@@ -23,7 +23,10 @@ Singleton {
     property int backlightTarget: 0
     // picked in the bar's media card; while it runs, the bar, the lock screen and the notifications follow it
     property var chosen: null
+    // shown instead of the real one in the style pictures
+    property var samplePlayer: null
     readonly property var player: {
+        if (samplePlayer) return samplePlayer;
         const players = Mpris.players.values;
         if (chosen && players.includes(chosen)) return chosen;
         const isProxy = p => p.dbusName.endsWith(".playerctld");

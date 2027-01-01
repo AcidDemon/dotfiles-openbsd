@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import qs.bar
+import qs.theme
 
 Scope {
     id: root
@@ -10,6 +11,10 @@ Scope {
     required property var switcher
     property bool open: false
     readonly property alias saved: saved
+    readonly property alias pictures: pictures
+    readonly property var savedLook: [BarStyle.style, launcher.style, Notifs.style, SessionStyle.lock, SessionStyle.power]
+    readonly property string activeTheme: Themes.list.find(t => t.name === Base16.scheme)?.id ?? ""
+    readonly property var wanted: [...new Set(Array.from(Quickshell.screens).map(screen => setOf(activeTheme, screen)))]
     // anything else that takes the keyboard; opening it closes the machine
     readonly property bool blocked: (launcher.loaded && !launcher.closing) || Notifs.panelOpen || Power.open || switcher.open
 
@@ -24,6 +29,11 @@ Scope {
     function spin() {
         show();
         spinDelay.restart();
+    }
+
+    // the name of the pictures for a theme and a screen
+    function setOf(theme, screen) {
+        return `${theme || "none"} ${screen?.width ?? 0}x${screen?.height ?? 0}`;
     }
 
     function save() {
@@ -42,6 +52,7 @@ Scope {
         save();
     }
 
+    onWantedChanged: prepare.restart()
     onBlockedChanged: if (blocked) open = false
     onOpenChanged: if (!open) spinDelay.stop()
 
@@ -56,6 +67,21 @@ Scope {
         function spin(): void {
             root.spin();
         }
+    }
+
+    Pictures {
+        id: pictures
+
+        wanted: root.wanted
+    }
+
+    // the pictures are ready before they are asked for, also after a new theme or screen
+    Timer {
+        id: prepare
+
+        interval: 15000
+        running: true
+        onTriggered: root.wanted.forEach(set => pictures.request(set, root.savedLook, false))
     }
 
     // long enough to see the wheels before they turn

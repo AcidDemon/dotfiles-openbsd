@@ -148,6 +148,7 @@ Item {
     // the dim over the blurred desktop
     Rectangle {
         anchors.fill: parent
+        visible: root.host.dimmed
         color: Theme.light ? Qt.alpha(Base16.base00, 0.64) : Qt.alpha(Theme.crust, 0.77)
         opacity: root.opened && !root.host.closing ? 1 : 0
 

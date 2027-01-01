@@ -171,7 +171,8 @@ Scope {
 
         property bool ready: false
 
-        path: Quickshell.statePath("launcher-usage.json")
+        // the style pictures are made by a shell of its own, which reads this one's
+        path: `${Quickshell.env("QS_PICTURES_STATE") ?? Quickshell.stateDir}/launcher-usage.json`
         blockWrites: true
         printErrors: false
         onLoaded: ready = true

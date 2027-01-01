@@ -2,17 +2,15 @@ import QtQuick
 import QtQuick.Effects
 import Quickshell
 import Quickshell.Io
-import Quickshell.Services.Mpris
-import Quickshell.Wayland
 import qs.bar
 import qs.theme
 import "../launcher/styles/launchpad"
 
 // The launcher's look: a clock where the query goes, the actions as app tiles, the Day Board's zones beside them.
-PanelWindow {
+Item {
     id: root
 
-    required property ShellScreen modelData
+    required property var screen
     readonly property bool big: width >= 3400 && height >= 1300
     readonly property real k: big ? 1 : 0.68
     readonly property color ink: Theme.light ? Base16.base05 : Base16.base06
@@ -48,7 +46,7 @@ PanelWindow {
     property int focusIndex: 0
     property int armed: -1
     // the countdown, 1 down to 0 over three seconds
-    property real left: 1
+    property real remaining: 1
     property int pressed: -1
     property bool opened: false
     property bool closing: false
@@ -87,14 +85,14 @@ PanelWindow {
     function arm(i) {
         armed = i;
         focusIndex = i;
-        left = 1;
+        remaining = 1;
         drain.restart();
     }
 
     function cancel() {
         armed = -1;
         drain.stop();
-        left = 1;
+        remaining = 1;
     }
 
     function activate(i) {
@@ -131,30 +129,17 @@ PanelWindow {
         return Math.floor(i / 2) * (sectionW + sg) + (i % 2) * (tw + tg);
     }
 
-    screen: modelData
-    anchors {
-        top: true
-        bottom: true
-        left: true
-        right: true
-    }
-    exclusionMode: ExclusionMode.Ignore
-    color: "transparent"
-    WlrLayershell.namespace: "logout_dialog"
-    WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
-
     Component.onCompleted: opened = true
 
     NumberAnimation {
         id: drain
 
         target: root
-        property: "left"
+        property: "remaining"
         from: 1
         to: 0
         duration: 3000
-        onFinished: if (root.armed >= 0 && root.left <= 0.001) root.fire(root.armed)
+        onFinished: if (root.armed >= 0 && root.remaining <= 0.001) root.fire(root.armed)
     }
 
     Timer {
@@ -348,7 +333,7 @@ PanelWindow {
                             }
 
                             Text {
-                                text: (root.left * 3).toFixed(1)
+                                text: (root.remaining * 3).toFixed(1)
                                 color: root.alarm
                                 font.family: Theme.fontFamily
                                 font.pixelSize: header.q
@@ -578,7 +563,7 @@ PanelWindow {
                 anchors.bottom: parent.bottom
                 rows: [
                     [0xF05B5, "Open windows", root.windows > 0 ? `${root.windows}` : "none", root.armed >= 0 && root.windows > 0],
-                    [0xF0386, "Playing", Mpris.players.values[0]?.trackTitle || "nothing", false],
+                    [0xF0386, "Playing", Sys.player?.trackTitle || "nothing", false],
                     [0xF0E6E, "Signed in", root.span(root.uptime) + " ago", false],
                     [0xF033E, "Lock", "L, then back with your key", false]
                 ]
@@ -618,7 +603,7 @@ PanelWindow {
                     [0xF0E6E, "Booted", Qt.formatDateTime(new Date(root.now.getTime() - root.uptime * 1000), "ddd hh:mm"), false],
                     [0xF0EB2, "Kernel", root.kernel, false],
                     [0xF0EE0, "Load", root.load, false],
-                    [0xF0709, "Reboot", root.armed === 4 ? "in " + (root.left * 3).toFixed(1) + " s" : "waits 3 s", root.armed === 4]
+                    [0xF0709, "Reboot", root.armed === 4 ? "in " + (root.remaining * 3).toFixed(1) + " s" : "waits 3 s", root.armed === 4]
                 ]
             }
         }
@@ -840,7 +825,7 @@ PanelWindow {
             Item {
                 anchors.bottom: parent.bottom
                 width: parent.width
-                height: parent.height * (tile.hot ? root.left : 0)
+                height: parent.height * (tile.hot ? root.remaining : 0)
                 clip: true
 
                 Rectangle {
@@ -930,7 +915,7 @@ PanelWindow {
         Txt {
             anchors.horizontalCenter: parent.horizontalCenter
             y: chip.y + chip.height + 6 * root.k
-            text: tile.hot ? `${(root.left * 3).toFixed(1)} s · ${tile.modelData.letter} again now` : tile.modelData.name === "logout" && root.windows > 0 ? `${root.windows} windows close` : tile.modelData.detail
+            text: tile.hot ? `${(root.remaining * 3).toFixed(1)} s · ${tile.modelData.letter} again now` : tile.modelData.name === "logout" && root.windows > 0 ? `${root.windows} windows close` : tile.modelData.detail
             font.pixelSize: root.px(16)
             font.weight: Font.Normal
             color: tile.hot ? root.alarm : tile.selected ? Theme.fg : Theme.fgDim

@@ -19,3 +19,6 @@ bin/weechat-jail
 bin/zen
 bin/zen-jail
 bin/zenburner-jail
+# Replaced when the Style Machine got pictures of the real styles.
+.config/quickshell/desktop/power/PowerWindow.qml
+.config/quickshell/desktop/styles/Minis.js

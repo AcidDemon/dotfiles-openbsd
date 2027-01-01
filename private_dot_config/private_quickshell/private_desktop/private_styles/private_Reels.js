@@ -24,6 +24,32 @@ function ring(part) {
     return families.map(f => f.styles[part]).concat(extras[part]);
 }
 
+// pictures of a wider screen are made this wide, enough for the smallest crop on its card
+const pictureWidth = 3200;
+
+// the name of a style's picture
+function picture(part, style) {
+    return `${["bar", "launcher", "notifications", "lock", "power"][part]}-${style}`;
+}
+
+// What a card shows of a picture with the size of the screen: the box the style fills and some room around it, in the
+// card's shape. A box too big for that is cut, at the screen's edge if it stands on one. A loose crop may be higher than
+// the screen, so a wide and low box fits whole.
+function crop(box, width, height, shape, loose) {
+    const all = box.width < width * 0.02, room = height * 0.03;
+    const x = all ? 0 : box.x, y = all ? 0 : box.y, boxWidth = all ? width : box.width, boxHeight = all ? height : box.height;
+    let w = Math.max(boxWidth + 2 * room, (boxHeight + 2 * room) * shape);
+    if (!loose || boxHeight > height * 0.85) w = Math.min(w, height * shape);
+    const h = w / shape;
+    const place = (start, length, size, total) => {
+        if (size >= total) return (total - size) / 2;
+        const first = start < room, last = start + length > total - room;
+        if (length > size && first !== last) return first ? 0 : total - size;
+        return Math.max(0, Math.min(total - size, start + length / 2 - size / 2));
+    };
+    return { x: place(x, boxWidth, w, width), y: place(y, boxHeight, h, height), width: w, height: h };
+}
+
 function label(part, style) {
     return families.find(f => f.styles[part] === style)?.name ?? names[style] ?? style[0].toUpperCase() + style.slice(1);
 }

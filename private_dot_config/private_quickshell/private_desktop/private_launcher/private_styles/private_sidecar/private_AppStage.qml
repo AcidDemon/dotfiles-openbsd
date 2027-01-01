@@ -13,7 +13,8 @@ Item {
     required property var item
     readonly property var g: sc.g
     readonly property var entry: item.entry
-    readonly property var windows: ToplevelManager.toplevels.values.filter(t => t.appId === entry.id || DesktopEntries.heuristicLookup(t.appId)?.id === entry.id)
+    // the style pictures stay on the disk, so no titles in them
+    readonly property var windows: Quickshell.env("QS_PICTURES_STATE") ? [] : ToplevelManager.toplevels.values.filter(t => t.appId === entry.id || DesktopEntries.heuristicLookup(t.appId)?.id === entry.id)
     readonly property var shown: windows.find(t => sc.windowInfo(t).rect) ?? null
     readonly property real thumbW: Math.min(g.thumbW, width)
     readonly property real splitGap: g.compact ? 28 : 56

@@ -399,6 +399,7 @@ Item {
 
         width: root.width
         height: root.height * rx / ry
+        visible: root.host.dimmed
         opacity: root.shown ? 1 : 0
         transform: Scale {
             yScale: scrim.ry / scrim.rx

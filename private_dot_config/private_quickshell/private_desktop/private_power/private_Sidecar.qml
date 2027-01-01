@@ -11,15 +11,17 @@ import "../notifications/styles/sidecar" as Panel
 
 // The launcher's sheet, grown down from the bar's power head: key rail, action column and a stage
 // that shows what the selected action does to the open windows.
-PanelWindow {
+Item {
     id: root
 
-    required property ShellScreen modelData
-    readonly property real sw: modelData?.width ?? 1920
-    readonly property real sh: modelData?.height ?? 1080
+    required property var screen
+    readonly property real sw: screen?.width ?? 1920
+    readonly property real sh: screen?.height ?? 1080
     readonly property bool sidecarBar: BarStyle.file === "Sidecar"
-    // the window starts under the bar so the bar is never blurred; the Sidecar bar is drawn 56 high and shown at 6/7
+    // the Sidecar bar is drawn 56 high and shown at 6/7
     readonly property real barBottom: sidecarBar ? 56 * 6 / 7 : Theme.railMarginTop + Theme.railHeight
+    // the window starts under the bar so the bar is never blurred
+    readonly property real topMargin: barBottom - 1
     readonly property var g: {
         const compact = sw < 3000;
         const m = compact
@@ -162,21 +164,6 @@ PanelWindow {
         else return false;
         return true;
     }
-
-    screen: modelData
-    anchors {
-        top: true
-        bottom: true
-        left: true
-        right: true
-    }
-    margins.top: barBottom - 1
-    exclusionMode: ExclusionMode.Ignore
-    color: "transparent"
-    // keeps the blur rules both compositors already have for wlogout
-    WlrLayershell.namespace: "logout_dialog"
-    WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
 
     Component.onCompleted: openAnim.start()
     Component.onDestruction: if (counting >= 0) Power.counting = false

@@ -7,12 +7,14 @@ import Quickshell
 import Quickshell.Io
 
 Singleton {
+    // the style pictures are also made for themes that are not active
+    readonly property var fixed: Themes.list.find(t => t.id === Quickshell.env("QS_PICTURES_THEME")) ?? null
 {{- range $k, $_ := $t.colors }}
-    readonly property color {{ $k }}: file.{{ $k }}
+    readonly property color {{ $k }}: fixed?.colors.{{ $k }} ?? file.{{ $k }}
 {{- end }}
-    readonly property string scheme: file.scheme
-    readonly property string polarity: file.polarity
-    readonly property bool muted: file.muted
+    readonly property string scheme: fixed?.name ?? file.scheme
+    readonly property string polarity: fixed?.polarity ?? file.polarity
+    readonly property bool muted: fixed?.muted ?? file.muted
 
     FileView {
         path: "{{ .chezmoi.homeDir }}/.local/state/theming/palette.json"

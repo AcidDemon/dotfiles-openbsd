@@ -75,7 +75,7 @@ PanelWindow {
     // the theme a spin landed on, applied with the rest
     property string theme: ""
     property string nextTheme: ""
-    readonly property string activeTheme: Themes.list.find(t => t.name === Base16.scheme)?.id ?? ""
+    readonly property string activeTheme: machine.activeTheme
     readonly property var spunTheme: Themes.list.find(t => t.id === theme) ?? null
     readonly property var frame: (spunTheme ?? Themes.list.find(t => t.id === activeTheme))?.colors
         ?? ({ borderFrom: Base16.base0D, borderTo: Base16.base0E, base02: Base16.base02, base05: Base16.base05, crust: Base16.crust })
@@ -85,9 +85,10 @@ PanelWindow {
     property real now: 0
     property real openedAt: 0
     property real calmAt: 0
-    // the drawings are made in these colours; what is in sight comes first, the rest a moment later
-    property var drawColors
-    property bool warm: false
+    // Pictures are read one after the other, the last one asked for first. So only ask for the next ones when the last are
+    // there: 0 the chosen styles, 1 all in sight, 2 the rest.
+    property int reading: 0
+    property int pending: 0
     readonly property real entered: Reels.travel((now - openedAt) / 650, 0.05)
     // the desktop shows the notifications while their ring is chosen, else the launcher
     property real notificationsShown: 0
@@ -95,50 +96,15 @@ PanelWindow {
     property real powerShown: 0
 
     readonly property var colors: {
-        const b = spunTheme?.colors ?? Base16;
-        const light = (spunTheme ?? Base16).polarity === "light", muted = (spunTheme ?? Base16).muted;
-        const mix = (a, c, amount) => Qt.tint(a, Qt.alpha(c, amount));
-        return {
-            light: light,
-            muted: muted,
-            b00: b.base00,
-            b02: b.base02,
-            b03: b.base03,
-            b04: b.base04,
-            mantle: b.mantle,
-            crust: b.crust,
-            text: b.base05,
-            dim: b.subtext0,
-            red: b.base08,
-            orange: b.base09,
-            yellow: b.base0A,
-            green: b.base0B,
-            acc: b.base0D,
-            // some themes use their accent for both
-            blueA: Qt.colorEqual(b.sapphire, b.base0D) ? b.pink : b.sapphire,
-            purple: b.base0E,
-            onacc: light || muted ? "white" : b.crust,
-            glass: Qt.alpha(b.base00, 0.93),
-            rail: Qt.alpha(b.crust, 0.78),
-            sheet: mix(b.crust, b.base00, 0.96),
-            well: Qt.alpha(b.base02, 0.6),
-            well2: b.base02,
-            dial: mix(b.base00, b.base02, 0.7),
-            line: mix(b.base00, b.subtext0, 0.62),
-            edge: Qt.alpha(b.base04, 0.75),
-            tick: Qt.alpha(b.base04, 0.85),
-            tick2: Qt.alpha(b.subtext0, 0.45),
-            island: light ? b.base02 : Qt.darker(b.crust, 1.5),
-            islandtext: b.base05,
-            idim: light ? b.subtext0 : b.overlay1,
-            iwell: light ? b.base04 : b.base02,
-            ired: mix(b.base02, b.base08, 0.2),
-            redwell: mix(b.base02, b.base08, 0.3),
-            nowband: mix(b.base00, b.base0D, 0.25),
-            knob: "white",
-            slab: Qt.alpha(mix(b.base00, muted ? b.base03 : b.base0E, 0.12), 0.9)
-        };
+        const b = spunTheme?.colors ?? Base16, { polarity, muted } = spunTheme ?? Base16;
+        return { crust: b.crust, text: b.base05, acc: b.base0D, onacc: polarity === "light" || muted ? "white" : b.crust };
     }
+
+    // the bar's part of the screen
+    readonly property real barHeight: Theme.railMarginTop + Theme.railHeight + 14
+    readonly property string pictureSet: loaded ? machine.setOf(theme || activeTheme, screen) : ""
+    // a theme that was spun to shows the ones of the active theme until its own are there
+    readonly property var pictures: Object.assign({}, machine.pictures.sets[machine.setOf(activeTheme, screen)], machine.pictures.sets[pictureSet])
 
     // eases towards the target and lands on it, so nothing that follows it is worked out again on every frame
     function ease(value, target, ms) {
@@ -153,19 +119,15 @@ PanelWindow {
         wheels.forEach(w => w.step(now, ms));
     }
 
-    function physical(width, height) {
-        return Qt.size(Math.round(width * devicePixelRatio), Math.round(height * devicePixelRatio));
-    }
-
     function findWallpaper() {
-        lister.exec([Tools.wallpaper, "list", "focused", theme || activeTheme]);
+        // shuffle may show another one than the remembered pick
+        lister.exec([Tools.wallpaper, ...(theme ? ["list", "focused", theme] : ["shown", "focused"])]);
     }
 
     function begin() {
-        const saved = [BarStyle.style, machine.launcher.style, Notifs.style, SessionStyle.lock, SessionStyle.power];
         wheels.forEach((w, i) => {
             w.held = false;
-            w.reset(saved[i]);
+            w.reset(machine.savedLook[i]);
         });
         base = Reels.baseOf(look);
         selected = -1;
@@ -173,8 +135,7 @@ PanelWindow {
         spinning = false;
         keepAfterSpin = false;
         notificationsShown = lockShown = powerShown = 0;
-        warm = false;
-        warmer.restart();
+        reading = 0;
         openedAt = now;
         calmAt = now + 900;
         findWallpaper();
@@ -183,7 +144,6 @@ PanelWindow {
     function end() {
         wheels.forEach(w => w.reset(w.style));
         spinning = false;
-        BarStyle.preview = "";
     }
 
     function wake() {
@@ -264,7 +224,6 @@ PanelWindow {
         } else if (matching === 0) {
             base = Reels.baseOf(look);
         }
-        BarStyle.preview = look[0];
     }
 
     function keep(spun = theme) {
@@ -296,11 +255,7 @@ PanelWindow {
         if (!visible) machine.open = false;
     }
     onTurningChanged: if (!turning && machine.open) settle()
-    onColorsChanged: {
-        warm = false;
-        drawColors = colors;
-        if (machine.open) warmer.restart();
-    }
+    onPictureSetChanged: if (pictureSet !== "") machine.pictures.request(pictureSet, look, true)
     onActiveThemeChanged: if (machine.open) findWallpaper()
     onThemeChanged: if (machine.open) findWallpaper()
 
@@ -316,10 +271,7 @@ PanelWindow {
     WlrLayershell.namespace: "qs-styles"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
 
-    Component.onCompleted: {
-        drawColors = colors;
-        if (machine.open) begin();
-    }
+    Component.onCompleted: if (machine.open) begin()
 
     Connections {
         target: root.machine
@@ -335,17 +287,19 @@ PanelWindow {
 
         stdout: StdioCollector {
             onStreamFinished: {
-                const rows = text.split("\n").map(line => line.split("\t")).filter(row => row.length === 3);
-                root.wallpaper = (rows.find(row => row[1] === "1") ?? rows[0])?.[2] ?? "";
+                // openbsd: a fourth column names the 960 px copy, see "wallpaper thumbs"; empty until it is made
+                const rows = text.trim().split("\n").map(line => line.split("\t"));
+                const row = rows.find(row => row[1] === "1") ?? rows[0];
+                root.wallpaper = row[3] || row[2] || row[0];
             }
         }
     }
 
     Timer {
-        id: warmer
-
-        interval: 900
-        onTriggered: root.warm = true
+        interval: 100
+        repeat: true
+        running: root.loaded && root.reading < 2
+        onTriggered: if (root.pending === 0) root.reading += 1
     }
 
     FrameAnimation {
@@ -500,7 +454,6 @@ PanelWindow {
             selected: root.selected < 0
             colors: root.frame
             fade: root.entered
-            gloss: root.gloss
             edge: root.edge
             shadow: root.shadow
             under: behindAll
@@ -510,11 +463,11 @@ PanelWindow {
             Desk {
                 anchors.fill: parent
                 host: root
-                cover: barWheel.front.height
             }
         }
 
-        // on the same ring as the desktop, lying on its top edge; its front picture is the desktop's bar
+        // On the desktop's own ring, along its top edge. The desktop shows its bar itself, so the front picture only comes
+        // out while the bar is chosen or its ring turns.
         Wheel {
             id: barWheel
 
@@ -522,21 +475,16 @@ PanelWindow {
             host: root
             z: 31
             spot: Qt.point(desk.centreX, desk.centreY)
-            // a little wider than the desktop, and the bar as high as it is on the screen with a strip of wallpaper below
-            front: Qt.size(desk.flatWidth * 1.1, drawingHeight + 14 * root.unit)
-            drawingHeight: desk.flatWidth * 1.1 * 64 / root.width
+            front: Qt.size(desk.flatWidth, root.barHeight * desk.flatWidth / root.width)
             focal: desk.focal
-            arc: Ring.frontArc(front.width / Math.max(1, root.width), 57, 0.2)
-            // over the desktop's border too
-            rise: (desk.across - across) / 2 + 2 * desk.pad
+            arc: desk.arc
+            rise: (desk.across - across) / 2
             grow: 1
+            melt: 1 - Math.max(0, (lift - 0.75) / 0.25)
             // a lock screen has no bar
             shown: 1 - 0.75 * root.lockShown
-            // its wallpaper continues the desktop's under it
-            wallpaperArea: {
-                const k = arc / front.width / (desk.arc / desk.flatWidth);
-                return Qt.rect((front.width - desk.flatWidth / k) / 2, 2 * desk.pad * front.width / arc, desk.flatWidth / k, desk.flatHeight / k);
-            }
+            // the desktop's, so the picture lies on it without a seam
+            wallpaperArea: Qt.rect(0, 0, desk.flatWidth, desk.flatHeight)
             // small and close, so its neighbours stay on the screen
             scales: [1, 0.3, 0.2, 0.15]
             gap: 0.03

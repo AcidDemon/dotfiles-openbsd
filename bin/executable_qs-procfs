@@ -6,7 +6,8 @@
 set -u
 dir=${XDG_RUNTIME_DIR:?}/qs-proc
 mkdir -p "$dir/net"
-put() { cat >"$dir/$1.new" && mv "$dir/$1.new" "$dir/$1"; }
+# the lock screen and qs-style-pictures run one too
+put() { cat >"$dir/$1.$$" && mv "$dir/$1.$$" "$dir/$1"; }
 
 hostname -s | put hostname
 sysctl -n kern.osrelease | put osrelease

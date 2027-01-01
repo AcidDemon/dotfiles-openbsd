@@ -25,6 +25,7 @@ Item {
     property bool selected: false
     property var colors: ({})
     property real fade: 1
+    property bool reachable: fade > 0.3
     property real gloss: 0
     property real edge: 0
     property real shadow: 0
@@ -190,7 +191,7 @@ Item {
         y: Math.min(a.y, b.y)
         width: Math.abs(b.x - a.x)
         height: Math.abs(b.y - a.y)
-        visible: root.fade > 0.3
+        visible: root.reachable
         onClicked: root.clicked()
         onWheel: event => root.wheel(event)
     }

@@ -2,17 +2,16 @@ import QtQuick
 import QtQuick.Effects
 import Quickshell
 import Quickshell.Io
-import Quickshell.Wayland
 import qs.bar
 import qs.theme
 import "../notifications/styles/capsule"
 
 // One glass capsule of round lenses. The focused lens swells into a wide accent pill
 // with its label; the accent is a liquid drop whose leading edge runs ahead of its tail.
-PanelWindow {
+Item {
     id: root
 
-    required property ShellScreen modelData
+    required property var screen
     readonly property bool wide: width >= 3000
     readonly property real k: wide ? 1 : 0.86
     readonly property real capH: Math.round((wide ? 148 : 132) * k)
@@ -271,19 +270,6 @@ PanelWindow {
 
     property int second: Math.ceil(remaining)
     onSecondChanged: if (pendingIndex >= 0) tick.v += 4
-
-    screen: modelData
-    anchors {
-        top: true
-        bottom: true
-        left: true
-        right: true
-    }
-    exclusionMode: ExclusionMode.Ignore
-    color: "transparent"
-    WlrLayershell.namespace: "logout_dialog"
-    WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
 
     FrameAnimation {
         id: ticker

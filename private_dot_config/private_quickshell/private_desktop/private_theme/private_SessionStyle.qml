@@ -10,7 +10,7 @@ Singleton {
     id: root
 
     readonly property var lockFiles: ({ capsule: "Capsule", chamfer: "Chamfer", classic: "LockSurface", launchpad: "Launchpad", orrery: "Orrery", sidecar: "Sidecar", tag: "ChamferTag" })
-    readonly property var powerFiles: ({ capsule: "Capsule", chamfer: "Chamfer", classic: "PowerWindow", launchpad: "Launchpad", orrery: "Orrery", sidecar: "Sidecar" })
+    readonly property var powerFiles: ({ capsule: "Capsule", chamfer: "Chamfer", classic: "Classic", launchpad: "Launchpad", orrery: "Orrery", sidecar: "Sidecar" })
     readonly property string lock: saved.lock
     readonly property string power: saved.power
     readonly property string lockFile: fileOf(lockFiles, lock)

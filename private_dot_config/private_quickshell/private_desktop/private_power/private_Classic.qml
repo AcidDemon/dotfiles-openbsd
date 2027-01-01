@@ -1,15 +1,14 @@
 import QtQuick
 import QtQuick.Effects
 import Quickshell
-import Quickshell.Wayland
 import qs.bar
 import qs.theme
 
 // Same layout and colours as the old wlogout style.css.
-PanelWindow {
+Rectangle {
     id: root
 
-    required property ShellScreen modelData
+    required property var screen
     property int focusIndex: -1
     // both directions animate, so moving between tiles shows one shrinking while the next grows
     readonly property int motion: 380
@@ -34,19 +33,7 @@ PanelWindow {
         Power.run(name);
     }
 
-    screen: modelData
-    anchors {
-        top: true
-        bottom: true
-        left: true
-        right: true
-    }
-    exclusionMode: ExclusionMode.Ignore
     color: Qt.alpha(Theme.crust, 0.25)
-    // keeps the blur rules both compositors already have for wlogout
-    WlrLayershell.namespace: "logout_dialog"
-    WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
 
     Item {
         anchors.fill: parent

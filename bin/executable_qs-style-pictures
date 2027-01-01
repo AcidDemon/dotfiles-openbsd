@@ -1,0 +1,66 @@
+#!/bin/sh
+# port of qs-style-pictures in nixfiles modules/desktop/quickshell: draws every style as it looks on a screen of this
+# size, for the Style Machine; what is already there stays
+# usage: qs-style-pictures <shell dir> <its state dir> <theme> <width>x<height> <styles to draw first>
+set -eu
+shell=$(readlink -f "$1")
+width=${4%x*} height=${4#*x}
+cache="${XDG_CACHE_HOME:-$HOME/.cache}/quickshell-styles"
+# openbsd: no store path that changes with the shell, so its files are summed up
+build=$(cd "$shell" && find . -type f -exec cksum {} + | sort | cksum | tr ' ' -)
+pictures="$cache/$build/$3-$4"
+mkdir -p "$pictures"
+# another build of the shell may draw everything differently
+for old in "$cache"/*; do
+    [ "$old" = "$cache/$build" ] || rm -rf "$old"
+done
+
+index="$pictures/index"
+touch "$index"
+echo "folder $pictures"
+cat "$index"
+[ ! -e "$pictures/complete" ] || exit 0
+
+# openbsd: vips, which the wallpaper thumbs use too, in place of imagemagick; without it the cards show the middle of the
+# screen. The picture may be smaller than the screen
+box_of() {
+    alpha="$pictures/alpha.$$.v"
+    if vips extract_band "$1" "$alpha" 3 && found=$(vips find_trim "$alpha" --threshold 224 --background 0 --line-art); then
+        found="$found $(vipsheader -f width "$alpha")"
+    else
+        found="0 0 0 0 1"
+    fi
+    rm -f "$alpha"
+    # shellcheck disable=SC2086
+    set -- $found
+    echo "$(($3 * width / $5))x$(($4 * width / $5))+$(($1 * width / $5))+$(($2 * width / $5))"
+}
+
+QS_PICTURES_MADE=$(cut -d' ' -f1 "$index" | tr '\n' ' ')
+export QS_PICTURES_DIR="$pictures" QS_PICTURES_MADE QS_PICTURES_STATE="$2" QS_PICTURES_THEME="$3" QS_PICTURES_SIZE="$4" QS_PICTURES_LOOK="$5"
+# no session bus: it must not take over the notifications or the tray
+export DBUS_SESSION_BUS_ADDRESS=unix:path=/nonexistent
+lines="$pictures/lines.$$"
+mkfifo "$lines"
+# --foreground: without it timeout also waits for what the shell leaves behind
+nice -n 19 timeout --foreground 300 quickshell -p "$shell/pictures.qml" >"$lines" 2>&1 &
+painter=$!
+trap 'kill "$painter" 2>/dev/null || true' EXIT
+trap 'exit 1' INT TERM
+exec 3<"$lines"
+rm "$lines"
+while read -r line <&3; do
+    name=${line##*picture }
+    name=${name%%[!a-z-]*}
+    [ -n "$name" ] && [ -e "$pictures/$name.png" ] || continue
+    # the box around everything but scrims and shadows, in pixels of the screen; bars and lock screens fill theirs
+    case $name in
+        # its clock and password are on the left
+        lock-sidecar) box="$((width / 2))x$height+0+0" ;;
+        bar-* | lock-*) box=0x0+0+0 ;;
+        *) box=$(box_of "$pictures/$name.png") ;;
+    esac
+    echo "$name $box" | tee -a "$index"
+done
+wait "$painter"
+touch "$pictures/complete"

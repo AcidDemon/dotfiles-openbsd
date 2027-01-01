@@ -20,7 +20,7 @@ shuffle_flag="$state/wallpaper/shuffle"
 interval_file="$state/wallpaper/interval"
 
 usage() {
-    echo "usage: wallpaper apply | pick <image> [output|focused] | shuffle [on|off|status] | interval [seconds] | list <output|focused> <theme>... | thumbs <theme>... | daemon" >&2
+    echo "usage: wallpaper apply | pick <image> [output|focused] | shuffle [on|off|status] | interval [seconds] | list <output|focused> <theme>... | shown <output|focused> | thumbs <theme>... | daemon" >&2
     exit 2
 }
 
@@ -157,6 +157,15 @@ list)
     done
     # new images get their copy for the next open; detached, so the switcher does not wait on it
     thumbs "$@" >/dev/null 2>&1 &
+    ;;
+shown)
+    # the image on an output right now, openbsd: or its small copy
+    [ "$#" -eq 2 ] || usage
+    out="$(focused "$2")"
+    f="$(awww query | sed -n "s/^: $out: .*image: //p")"
+    t="$(thumb_of "$f")"
+    if [ "$t" -nt "$f" ]; then f="$t"; fi
+    printf '%s\n' "$f"
     ;;
 thumbs) shift; thumbs "$@" ;;
 shuffle)

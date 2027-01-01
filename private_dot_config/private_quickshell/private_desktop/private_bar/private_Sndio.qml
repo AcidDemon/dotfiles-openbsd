@@ -90,13 +90,14 @@ Singleton {
     Process {
         id: monitor
 
-        command: ["sndioctl", "-m"]
+        // pictures.qml reads once, a monitor would outlive it
+        command: Quickshell.env("QS_PICTURES_DIR") ? ["sndioctl"] : ["sndioctl", "-m"]
         running: true
         onStarted: {
             root.values = {};
             root.appKeys = [];
         }
-        onExited: restart.start()
+        onExited: if (command.includes("-m")) restart.start()
         stdout: SplitParser {
             onRead: line => root.parse(line)
         }

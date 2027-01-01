@@ -289,6 +289,7 @@ Item {
         id: dim
 
         anchors.fill: parent
+        visible: root.host.dimmed
         opacity: 0
         gradient: Gradient {
             orientation: Gradient.Horizontal

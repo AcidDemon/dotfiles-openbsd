@@ -21,7 +21,9 @@ Singleton {
     property var islands: []
     // the Chamfer bar's bell plates; the Chamfer panel and toasts drop from the one on their screen
     property var bells: []
-    readonly property var stored: server.trackedNotifications.values.filter(n => !n.transient).reverse()
+    // shown instead of the real ones in the style pictures
+    property var sample: null
+    readonly property var stored: sample ?? server.trackedNotifications.values.filter(n => !n.transient).reverse()
     readonly property var groups: Notify.groupByApp(stored)
     readonly property var entries: Notify.entriesOf(stored)
     readonly property int count: stored.length
@@ -171,7 +173,8 @@ Singleton {
     FileView {
         id: unreadFile
 
-        path: `${Quickshell.env("XDG_RUNTIME_DIR")}/quickshell-lock-unread`
+        // the style pictures have no say in it
+        path: Quickshell.env("QS_PICTURES_STATE") ? "" : `${Quickshell.env("XDG_RUNTIME_DIR")}/quickshell-lock-unread`
         printErrors: false
         Component.onCompleted: setText(String(root.count))
     }
