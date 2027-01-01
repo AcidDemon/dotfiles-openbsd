@@ -9,12 +9,15 @@ ColumnLayout {
 
     required property var modelData
     property bool expanded: false
+    // its children open in a box beside the menu instead of under it
+    property bool sideways: false
     readonly property bool roomy: QsWindow.window?.roomy ?? false
     readonly property real pad: roomy ? 18 : 8
-    readonly property bool lit: hover.hovered && modelData.enabled
+    readonly property bool lit: (hover.hovered || QsWindow.window?.submenuRow === root) && modelData.enabled
     readonly property color ink: roomy && lit ? Theme.onAccent : modelData.enabled ? Theme.fg : Theme.fgDim
 
     signal activated
+    signal toggled(var entry, Item row)
 
     spacing: 1
 
@@ -85,7 +88,8 @@ ColumnLayout {
             enabled: root.modelData.enabled
             onClicked: {
                 if (root.modelData.hasChildren) {
-                    root.expanded = !root.expanded;
+                    if (root.sideways) root.toggled(root.modelData, root);
+                    else root.expanded = !root.expanded;
                 } else {
                     root.modelData.triggered();
                     root.activated();

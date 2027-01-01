@@ -6,8 +6,10 @@ ColumnLayout {
     id: root
 
     property var menu: null
+    property bool sideways: false
 
     signal activated
+    signal toggled(var entry, Item row)
 
     spacing: 1
 
@@ -22,7 +24,9 @@ ColumnLayout {
 
         delegate: TrayMenuEntry {
             Layout.fillWidth: true
+            sideways: root.sideways
             onActivated: root.activated()
+            onToggled: (entry, row) => root.toggled(entry, row)
         }
     }
 }
