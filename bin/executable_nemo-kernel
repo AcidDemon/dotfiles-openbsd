@@ -1,14 +1,17 @@
 #!/bin/sh
-# Rebuild /bsd.nemo (kernel/ in the dotfiles) when it lacks kernel errata of the installed release or
-# changes in kernel/. syspatch only updates the stock /bsd. os-update runs this last.
+# Rebuild NEMO (kernel/ in the dotfiles) when it lacks kernel errata of the installed release or
+# changes in kernel/. syspatch only updates the stock kernel. os-update runs this last.
+#
+# Every boot relinks the running kernel into /bsd from its kit in /usr/share/relink/kernel, so NEMO is
+# /bsd with a kit of its own. /bsd.generic is the stock kernel, /bsd.nemo the last NEMO that booted.
 set -eu
 
-# not uname -r: after sysupgrade the old /bsd.nemo can still be the running kernel
+# not uname -r: that is the running kernel, which can be older than the system
 rel=$(echo 'x:; @echo $(OSREV)' | make -f -)
 url=https://cdn.openbsd.org/pub/OpenBSD
 key=/etc/signify/openbsd-$(echo "$rel" | tr -d .)-base.pub
 nemo=$(chezmoi source-path)/kernel
-built=/var/db/nemo-kernel.id
+relink=/usr/share/relink/kernel/NEMO
 w=$HOME/.cache/nemo-kernel
 
 ask() {
@@ -19,6 +22,19 @@ ask() {
     *) return 1 ;;
     esac
 }
+
+# the relink at boot also writes /bsd
+while pgrep -U 0 -qxf '/bin/ksh .*reorder_kernel$'; do sleep 5; done
+
+# /bsd.booted is the file this boot used, unless another one was typed at the boot> prompt
+running=$(sysctl -n kern.version | head -n 1)
+case $running in
+*'(NEMO)'*)
+    if doas grep -qF "$running" /bsd.booted; then
+        doas install -F -m 700 /bsd.booted /bsd.nemo
+    fi
+    ;;
+esac
 
 rm -rf "$w"
 mkdir -p "$w/errata"
@@ -44,12 +60,23 @@ for sig in "$rel"/*/*.patch.sig; do
 done
 
 id="$rel $(find errata "$nemo" -type f | sort | xargs cat | sha256 -q)"
-if [ -e /bsd.nemo ] && [ "$id" = "$(cat "$built" 2>/dev/null)" ]; then
-    echo "nemo-kernel: /bsd.nemo is up to date"
+if [ "$id" = "$(doas cat "$relink/nemo-kernel.id" 2>/dev/null)" ]; then
+    echo "nemo-kernel: NEMO is up to date"
+    cd
     rm -rf "$w"
+    if ! doas grep -q '(NEMO) #' /bsd; then
+        # booting the stock kernel made it /bsd, so relink NEMO like /usr/libexec/reorder_kernel does
+        cd "$relink"
+        doas make newbsd
+        doas make newinstall
+        echo "nemo-kernel: NEMO is /bsd again, reboot to use it"
+    fi
     exit 0
 fi
-ask "NEMO is outdated. Build it with all $(find errata -type f | wc -l | tr -d ' ') kernel fixes for $rel?" || exit 0
+ask "NEMO is outdated. Build it with all $(find errata -type f | wc -l | tr -d ' ') kernel fixes for $rel?" || {
+    doas grep -q '(NEMO) #' /bsd || echo "nemo-kernel: nemo stays on the stock kernel until NEMO is built" >&2
+    exit 0
+}
 
 ftp -o SHA256.sig "$url/$rel/SHA256.sig"
 ftp -o sys.tar.gz "$url/$rel/sys.tar.gz"
@@ -71,16 +98,9 @@ config -s "$w/sys" -b "$w/NEMO" NEMO
 cd "$w/NEMO"
 make -j"$(sysctl -n hw.ncpuonline)"
 
-# not make install: that replaces the stock /bsd, the fallback
-# .old stays the last NEMO that booted, a build that never ran does not replace it
-if [ ! -e /bsd.nemo.old ] || doas grep -qsF "$(sysctl -n kern.version | head -n 1)" /bsd.nemo; then
-    [ ! -e /bsd.nemo ] || doas cp -p /bsd.nemo /bsd.nemo.old
-fi
-doas install -F -m 700 bsd /bsd.nemo
-echo "$id" | doas tee "$built" >/dev/null
+# also replaces the relink kit
+doas make install
+echo "$id" | doas tee "$relink/nemo-kernel.id" >/dev/null
 cd
 rm -rf "$w"
-
-grep -q '^[^#]*bsd\.nemo *$' /etc/boot.conf 2>/dev/null ||
-    echo "nemo-kernel: /etc/boot.conf does not boot it, add: set image /bsd.nemo (remove it before sysupgrade)" >&2
-echo "nemo-kernel: installed, reboot to use it. If it does not boot, type 'boot /bsd.nemo.old' or 'boot /bsd' at the boot> prompt."
+echo "nemo-kernel: NEMO is installed, reboot to use it. If it does not boot, type 'boot /bsd.nemo' or 'boot /bsd.generic' at the boot> prompt."

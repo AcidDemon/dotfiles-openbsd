@@ -2,17 +2,22 @@
 # Update base system, firmware, packages and the NEMO kernel. Run it by hand: it asks questions.
 
 # syspatch picks its kernel files by the running kernel: under NEMO it marks a patch as installed
-# without patching the stock /bsd
+# without patching the stock kernel
 case $(sysctl -n kern.osversion) in
 GENERIC.MP#*)
     # syspatch refuses to run while the boot-time relink is still going
     while pgrep -U 0 -qxf '/bin/ksh .*reorder_kernel$'; do sleep 5; done
     # it also fails after updating itself; the second run installs the rest
     doas syspatch || doas syspatch
+    # booting the stock kernel made it /bsd again, so this is the patched one
+    if [ -e /bsd.generic ] && doas grep -q '(GENERIC.MP) #' /bsd; then
+        doas install -F -m 700 /bsd /bsd.generic
+    fi
     ;;
 *)
     # on exit, or the output of a kernel build scrolls it away
-    trap "echo \"os-update: custom kernel running, syspatch skipped. Reboot, type 'boot /bsd' at the boot> prompt, run this again.\" >&2" EXIT
+    [ -z "$(doas syspatch -c)" ] ||
+        trap "echo \"os-update: patches are missing, syspatch needs the stock kernel. Reboot, type 'boot /bsd.generic' at the boot> prompt, run this again.\" >&2" EXIT
     ;;
 esac
 

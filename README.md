@@ -282,8 +282,8 @@ out of escalation entirely. Check with `doas doas -C /usr/local/etc/doas.conf`.
 | `private_dot_config/private_niri/` | compositor config |
 | `private_dot_config/private_quickshell/private_desktop/` | the shell, forked from the nixfiles QML |
 | `bin/executable_qs-*` | the scripts between the shell and FreeBSD: sysctl, pactl, ifconfig, doas |
-| `bin/executable_os-update` | `syspatch`, `fw_update`, `pkg_add -u` and `nemo-kernel` in one go; skips `syspatch` on the NEMO kernel |
-| `bin/executable_nemo-kernel`, `kernel/` | rebuilds `/bsd.nemo` from the release source, its kernel errata and `kernel/` when one of them changed. Before `sysupgrade` remove `set image /bsd.nemo` from `/etc/boot.conf`, otherwise the upgrade never starts; afterwards run `os-update` and add it back |
+| `bin/executable_os-update` | `syspatch`, `fw_update`, `pkg_add -u` and `nemo-kernel` in one go; on the NEMO kernel it only says when `syspatch` has to run from `/bsd.generic` |
+| `bin/executable_nemo-kernel`, `kernel/` | rebuilds NEMO, which is `/bsd`, from the release source, its kernel errata and `kernel/` when one of them changed. `/bsd.generic` is the stock kernel, `/bsd.nemo` the last NEMO that booted. `/etc/boot.conf` stays empty, otherwise `sysupgrade` never starts |
 | `system/syspatch-check` | hourly root cron job, notifies when base patches are missing; install by hand to `/usr/local/sbin` |
 | `bin/executable_theme-switch`, `bin/executable_wallpaper` | theme and wallpaper switching |
 | `private_dot_config/private_theming/private_themes.json`, `.chezmoitemplates/theme` | the theme data, and the partial every themed template includes |
