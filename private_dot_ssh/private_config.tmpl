@@ -26,6 +26,7 @@ Host github.com
     HostName github.com
     User git
     IdentitiesOnly yes
+    IdentityAgent none
     IdentityFile ~/.ssh/github_ed25519
 
 {{ trimSuffix "\n" $id.ssh.hosts }}
