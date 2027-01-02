@@ -6,7 +6,7 @@ import qs.bar
 import qs.theme
 import "../notifications/styles/capsule"
 
-// The Capsule lock: a glass hero capsule (face in a seconds ring, the clock, who and since when),
+// The Capsule lock: a hero capsule of the bar's plastic (face in a seconds ring, the clock, who and since when),
 // the password capsule under it whose submit lens is a liquid drop, the power lenses below. Status and
 // music fly out to both sides on rods, mirrored and equally wide. Every moving value runs on one
 // clock, advance(), and the frame loop stops when nothing moves.
@@ -23,7 +23,6 @@ Item {
     readonly property color accent: Theme.accClock
     readonly property color alarm: Base16.base08
     readonly property color warn: Theme.light ? Base16.base09 : Base16.base0A
-    readonly property color lensBg: Qt.alpha(Base16.base02, 0.7)
     readonly property var player: Sys.player
     readonly property int unread: ctx.unread
     // "English (US)" shows as US, a name without a country code by its first two letters
@@ -420,18 +419,23 @@ Item {
         verticalAlignment: Text.AlignVCenter
     }
 
-    // a round well on the glass with a glyph in it
-    component Lens: Rectangle {
+    // a round key with a glyph in it; `on` makes it one in the accent
+    component Lens: Item {
+        id: lens
+
+        property bool raised: true
+        property bool on: false
         property alias glyph: lensGlyph.text
         property alias ink: lensGlyph.color
         property alias glyphSize: lensGlyph.size
 
         width: root.lensD
         height: width
-        radius: width / 2
-        color: root.lensBg
-        border.width: 1
-        border.color: Qt.alpha(Base16.base05, 0.1)
+
+        Solid {
+            visible: lens.on || lens.raised
+            tone: lens.on ? root.accent : dye(0.1)
+        }
 
         Glyph {
             id: lensGlyph
@@ -487,7 +491,7 @@ Item {
         scale: 1 + 0.05 * root.leaveEase
         opacity: 1 - root.leaveEase
 
-        // thin glass rods from the hero to the side pieces
+        // thin rods from the hero to the side pieces
         Repeater {
             model: [-1, 1]
 
@@ -600,7 +604,7 @@ Item {
 
                     T {
                         text: Qt.locale("en_GB").toString(new Date(root.nowMs), "dddd, d MMMM")
-                        color: Theme.fgDim
+                        color: Base16.subtext1
                         font.pixelSize: Math.round(18 * root.k)
                     }
 
@@ -611,12 +615,12 @@ Item {
                             anchors.verticalCenter: parent.verticalCenter
                             text: "\u{f033e}"
                             size: 15
-                            color: Theme.fgDim
+                            color: Base16.subtext1
                         }
 
                         T {
                             text: `locked since ${Qt.formatTime(new Date(root.lockedAt), "HH:mm")}`
-                            color: Theme.fgDim
+                            color: Base16.subtext1
                             font.pixelSize: Math.round(16 * root.k)
                         }
                     }
@@ -662,7 +666,7 @@ Item {
                 x: (field.dotsL + field.dotsR - width) / 2
                 anchors.verticalCenter: parent.verticalCenter
                 text: message
-                color: Theme.fgDim
+                color: Base16.subtext1
                 opacity: 1 - root.clamp(typeOn.value)
                 font.pixelSize: Math.round(19 * root.k)
             }
@@ -720,7 +724,7 @@ Item {
 
                     anchors.centerIn: parent
                     text: root.layoutName
-                    color: Theme.fgDim
+                    color: Base16.subtext1
                     font.family: root.mono
                     font.pixelSize: Math.round(14 * root.k)
                     font.weight: Font.Bold
@@ -738,15 +742,13 @@ Item {
                     anchors.fill: parent
                     radius: height / 2
                     blur: 26 * root.k
-                    color: Qt.alpha(dropFill.color, Theme.light ? 0.3 : 0.4)
+                    color: Qt.alpha(dropFill.tone, Theme.light ? 0.3 : 0.4)
                 }
 
-                Rectangle {
+                Solid {
                     id: dropFill
 
-                    anchors.fill: parent
-                    radius: height / 2
-                    color: root.mix(root.accent, root.alarm, root.clamp(failFlash.value))
+                    tone: root.mix(root.accent, root.alarm, root.clamp(failFlash.value))
                 }
 
                 Glyph {
@@ -816,13 +818,13 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         text: "\u{f0028}"
                         size: 19
-                        color: root.mix(Theme.fgDim, root.alarm, root.clamp(failOn.value))
+                        color: root.mix(Base16.subtext1, root.alarm, root.clamp(failOn.value))
                     }
 
                     T {
                         anchors.verticalCenter: parent.verticalCenter
                         text: root.ctx.failed ? "Wrong password" : `${root.ctx.attempts} failed attempt${root.ctx.attempts === 1 ? "" : "s"}`
-                        color: root.ctx.failed ? Base16.base05 : Theme.fgDim
+                        color: root.ctx.failed ? Base16.base05 : Base16.subtext1
                         font.pixelSize: Math.round(17 * root.k)
                         font.weight: root.ctx.failed ? Font.Medium : Font.Normal
                     }
@@ -916,13 +918,13 @@ Item {
                     width: root.lensD
                     height: width
                     radius: width / 2
-                    color: root.lensBg
+                    color: Qt.alpha(Base16.base02, 0.7)
 
                     Glyph {
                         anchors.centerIn: parent
                         text: "\u{f075a}"
                         size: 22
-                        color: Theme.fgDim
+                        color: Base16.subtext1
                     }
 
                     Image {
@@ -942,7 +944,7 @@ Item {
 
                         width: parent.width
                         text: root.player?.trackTitle ?? "Nothing playing"
-                        color: root.player ? Base16.base05 : Theme.fgDim
+                        color: root.player ? Base16.base05 : Base16.subtext1
                         elide: Text.ElideRight
                         font.pixelSize: Math.round(18 * root.k)
                         font.weight: Font.Medium
@@ -955,7 +957,7 @@ Item {
                         text: root.player?.trackArtist ?? ""
                         visible: text !== ""
                         elide: Text.ElideRight
-                        color: Theme.fgDim
+                        color: Base16.subtext1
                         font.pixelSize: Math.round(15 * root.k)
                     }
                 }
@@ -984,8 +986,8 @@ Item {
                             width: Math.round(46 * root.k)
                             glyph: modelData.glyph
                             glyphSize: index === 1 ? 24 : 20
-                            color: hot ? root.accent : index === 1 ? Qt.alpha(Base16.base05, 0.12) : "transparent"
-                            border.width: 0
+                            raised: index === 1
+                            on: hot
                             ink: hot ? Theme.onAccent : Base16.base05
                             scale: hot ? 1.1 : 1
 
@@ -1063,13 +1065,13 @@ Item {
                 Lens {
                     anchors.verticalCenter: parent.verticalCenter
                     glyph: !Sys.netDevice ? "\u{f05aa}" : Sys.wifi ? "\u{f05a9}" : "\u{f0200}"
-                    ink: Sys.netDevice ? Base16.base05 : Theme.fgDim
+                    ink: Sys.netDevice ? Base16.base05 : Base16.subtext1
                 }
 
                 T {
                     anchors.verticalCenter: parent.verticalCenter
                     text: !Sys.netDevice ? "offline" : Sys.wifi?.name ?? Sys.netDevice.name
-                    color: Sys.netDevice ? Base16.base05 : Theme.fgDim
+                    color: Sys.netDevice ? Base16.base05 : Base16.subtext1
                     font.pixelSize: Math.round(19 * root.k)
                     rightPadding: Math.round(12 * root.k)
                 }
@@ -1077,7 +1079,7 @@ Item {
                 Lens {
                     anchors.verticalCenter: parent.verticalCenter
                     glyph: root.unread > 0 ? "\u{f009a}" : "\u{f009c}"
-                    ink: root.unread > 0 ? Base16.base05 : Theme.fgDim
+                    ink: root.unread > 0 ? Base16.base05 : Base16.subtext1
 
                     Rectangle {
                         visible: root.unread > 0
@@ -1104,7 +1106,7 @@ Item {
                 T {
                     anchors.verticalCenter: parent.verticalCenter
                     text: root.unread > 0 ? "unread" : "all read"
-                    color: Theme.fgDim
+                    color: Base16.subtext1
                     font.pixelSize: Math.round(19 * root.k)
                 }
             }
@@ -1177,12 +1179,8 @@ Item {
                             eps: 0.002
                         }
 
-                        Rectangle {
+                        Item {
                             anchors.fill: parent
-                            radius: height / 2
-                            color: root.mix(root.lensBg, cell.armed ? root.mix(Base16.base00, root.alarm, 0.35) : root.accent, cell.s)
-                            border.width: 1
-                            border.color: Qt.alpha(Base16.base05, 0.1 * (1 - cell.s))
                             scale: cell.armed ? 1 + tick.value * 0.04 : 1
 
                             RectangularShadow {
@@ -1190,16 +1188,24 @@ Item {
                                 anchors.fill: parent
                                 radius: height / 2
                                 blur: 28 * root.k
-                                color: Qt.alpha(parent.color, 0.4 * cell.s)
+                                color: Qt.alpha(cellFill.tone, 0.4 * cell.s)
+                            }
+
+                            Solid {
+                                id: cellFill
+
+                                tone: root.mix(dye(0.1), cell.armed ? root.mix(Base16.base00, root.alarm, 0.35) : root.accent, cell.s)
                             }
 
                             // the solid alarm drains from the right
-                            Rectangle {
+                            Item {
                                 visible: cell.armed
                                 width: parent.height + (parent.width - parent.height) * root.remaining / 3
                                 height: parent.height
-                                radius: height / 2
-                                color: root.alarm
+
+                                Solid {
+                                    tone: root.alarm
+                                }
                             }
                         }
 

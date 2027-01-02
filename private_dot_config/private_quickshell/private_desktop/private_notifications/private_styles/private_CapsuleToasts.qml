@@ -24,13 +24,6 @@ Item {
     // the lens rises into the bar
     readonly property bool overBar: true
     readonly property Item maskItem: stack
-    property Region blurRegion: Region {
-        regions: {
-            const parts = [];
-            for (let i = 0; i < toasts.count; i++) parts.push(...(toasts.itemAt(i)?.glass ?? []));
-            return parts;
-        }
-    }
 
     Column {
         id: stack
@@ -59,7 +52,6 @@ Item {
                 readonly property bool critical: modelData?.urgency === NotificationUrgency.Critical
                 readonly property var buttons: Notifs.buttonsOf(modelData)
                 readonly property bool rises: life.leaving && !life.closes && !(modelData?.transient ?? false)
-                readonly property list<Region> glass: opacity > 0.5 && rise === 0 ? [pill.region, tray.region] : []
                 property real fold: life.leaving ? 1 : 0
                 property real rise: 0
                 property real arrive: 0
@@ -110,7 +102,6 @@ Item {
                     opacity: 1 - 2 * toast.fold
                     radius: 24
                     hanging: true
-                    origin: pill.origin
 
                     ButtonLine {
                         anchors {
@@ -136,7 +127,6 @@ Item {
                     height: root.m.height
                     visible: toast.rise < 1
                     opacity: 1 - toast.rise
-                    origin: Qt.point(stack.x + toast.x, stack.y + toast.y)
                     casts: !tray.visible
                     ring: toast.critical ? Theme.stCritical : "transparent"
                     hoverable: true
@@ -154,15 +144,18 @@ Item {
                         }
                     ]
 
-                    Rectangle {
+                    Item {
                         id: lens
 
                         x: 10
                         y: 10
                         width: parent.height - 20
                         height: width
-                        radius: width / 2
-                        color: Qt.alpha(toast.critical ? Theme.stCritical : Theme.accClock, 0.18)
+
+                        Solid {
+                            tone: dye(0.1)
+                            bounce: toast.critical ? Theme.stCritical : Theme.accClock
+                        }
 
                         SenderIcon {
                             anchors.centerIn: parent
@@ -229,14 +222,14 @@ Item {
                                         text: toast.modelData?.appName ?? ""
                                         elide: Text.ElideRight
                                         font.pixelSize: 12
-                                        color: Base16.subtext0
+                                        color: Base16.subtext1
                                     }
 
                                     Mono {
                                         height: parent.height
                                         text: Notifs.ageOf(toast.modelData)
                                         font.pixelSize: 12
-                                        color: Base16.subtext0
+                                        color: Base16.subtext1
                                     }
                                 }
                             }
@@ -250,7 +243,7 @@ Item {
                                 maximumLineCount: 2
                                 elide: Text.ElideRight
                                 font.pixelSize: root.m.body
-                                color: Base16.subtext0
+                                color: Base16.subtext1
                             }
                         }
 
@@ -305,17 +298,15 @@ Item {
             }
         }
 
-        Rectangle {
+        Item {
             readonly property int more: Notifs.popups.length - root.limit
 
             anchors.right: parent.right
             visible: more > 0
             width: moreText.implicitWidth + 30
             height: 32
-            radius: 16
-            color: Qt.alpha(Base16.base00, 0.86)
-            border.width: 1
-            border.color: Qt.alpha(Base16.base05, 0.12)
+
+            Solid {}
 
             Mono {
                 id: moreText

@@ -11,6 +11,8 @@ layout(std140, binding = 0) uniform buf {
     vec2 size;
     float gloss;
     float depth;
+    float radius;
+    float cut;
 };
 
 // room around the solid for its soft edge, as in Solid.qml
@@ -27,7 +29,7 @@ vec2 studio(vec3 r) {
     return vec2(box * side, ceiling);
 }
 
-// how steeply the surface falls away, d from the spine at 0 to the edge at 1
+// how steeply the surface falls away, d from the spine or the flat face at 0 to the edge at 1
 float slope(float d) {
     return 0.72 * d + 3.0 * pow(smoothstep(0.88, 1.0, d), 1.5);
 }
@@ -35,13 +37,17 @@ float slope(float d) {
 // linear light, and whether the solid covers p
 vec4 shade(vec2 p) {
     vec2 s = size - 2.0 * pad;
-    float r = s.y * 0.5;
-    vec2 q = vec2(p.x - clamp(p.x, r, max(r, s.x - r)), p.y - r) / r;
+    float r = min(radius, min(s.x, s.y) * 0.5);
+    if (r <= 0.0 || (cut > 0.5 && p.y < 0.0)) return vec4(0.0);
+    vec2 q = (p - clamp(p, vec2(r), max(vec2(r), s - r))) / r;
+    if (cut > 0.5) q.y = max(q.y, 0.0);
     float d = length(q);
     if (d >= 1.0) return vec4(0.0);
     d = min(d, 0.995);
 
-    vec3 n = normalize(vec3(d > 0.0 ? normalize(q) * slope(d) : vec2(0.0), 1.0));
+    // the flat face is not quite flat: it bends a little over its whole height
+    float bend = 0.2 * (2.0 * p.y / s.y - 1.0) * (1.0 - min(1.0, 2.0 * r / s.y)) * (1.0 - d);
+    vec3 n = normalize(vec3((d > 0.0 ? normalize(q) * slope(d) : vec2(0.0)) + vec2(0.0, bend), 1.0));
     vec3 ref = vec3(2.0 * n.z * n.xy, 2.0 * n.z * n.z - 1.0);
     vec3 base = pow(tone.rgb, vec3(2.2));
     vec3 tint = pow(bounce.rgb, vec3(2.2));
@@ -63,11 +69,19 @@ vec4 shade(vec2 p) {
 void main() {
     vec2 p = qt_TexCoord0 * size - pad;
     vec2 px = fwidth(p);
-    // the gloss at the rim is thinner than a pixel
+    vec2 s = size - 2.0 * pad;
+    vec2 inside = min(p, s - p) - min(radius, min(s.x, s.y) * 0.5) - 1.0;
     vec4 sum = vec4(0.0);
-    for (int y = 0; y < 8; y++)
-        for (int x = 0; x < 4; x++)
-            sum += shade(p + (vec2((float(x) + 0.5) / 4.0, (float(y) + 0.5) / 8.0) - 0.5) * px);
+    // the gloss at the rim is thinner than a pixel; the face and the straight stretches need fewer samples
+    if (min(inside.x, inside.y) > 0.0) {
+        sum = 32.0 * shade(p);
+    } else if (inside.x > 0.0) {
+        for (int y = 0; y < 8; y++) sum += 4.0 * shade(p + vec2(0.0, (float(y) + 0.5) / 8.0 - 0.5) * px);
+    } else {
+        for (int y = 0; y < 8; y++)
+            for (int x = 0; x < 4; x++)
+                sum += shade(p + (vec2((float(x) + 0.5) / 4.0, (float(y) + 0.5) / 8.0) - 0.5) * px);
+    }
     if (sum.a <= 0.0) {
         fragColor = vec4(0.0);
         return;

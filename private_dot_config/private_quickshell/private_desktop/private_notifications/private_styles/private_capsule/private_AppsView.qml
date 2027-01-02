@@ -11,8 +11,6 @@ Item {
     required property var panel
     readonly property var m: panel.m
     readonly property var groups: panel.appGroups
-    readonly property point origin: Qt.point(panel.columnX, panel.belowY)
-    readonly property list<Region> glass: [sheet.region, empty.region]
     readonly property real rowHeight: m.icon + 30
 
     implicitHeight: groups.length > 0 ? sheet.height : empty.height
@@ -24,7 +22,6 @@ Item {
         height: list.height + foot.height + 20
         visible: root.groups.length > 0
         radius: root.m.sheet
-        origin: root.origin
         clipped: true
 
         ListView {
@@ -50,9 +47,10 @@ Item {
                 values: root.groups.map(group => group.key)
             }
 
-            highlight: Rectangle {
-                radius: height / 2
-                color: Theme.accClock
+            highlight: Item {
+                Solid {
+                    tone: Theme.accClock
+                }
             }
 
             displaced: Transition {
@@ -112,7 +110,7 @@ Item {
                         maximumLineCount: 1
                         elide: Text.ElideRight
                         font.pixelSize: root.m.body
-                        color: row.selected ? Qt.alpha(Theme.onAccent, 0.8) : Base16.subtext0
+                        color: row.selected ? Qt.alpha(Theme.onAccent, 0.8) : Base16.subtext1
                     }
                 }
 
@@ -164,7 +162,7 @@ Item {
                 anchors.right: parent.right
                 text: `${root.groups.length} app${root.groups.length === 1 ? "" : "s"}`
                 font.pixelSize: root.m.mono
-                color: Base16.subtext0
+                color: Base16.subtext1
             }
         }
     }
@@ -175,6 +173,5 @@ Item {
         width: parent.width
         panel: root.panel
         visible: root.groups.length === 0
-        origin: root.origin
     }
 }

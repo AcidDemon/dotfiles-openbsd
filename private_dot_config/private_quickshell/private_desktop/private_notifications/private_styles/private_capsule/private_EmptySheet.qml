@@ -14,13 +14,15 @@ GlassPiece {
     height: words.implicitHeight + 56
     radius: m.sheet
 
-    Rectangle {
+    Item {
         x: 30
         y: 28
         width: 64
         height: 64
-        radius: 32
-        color: Qt.alpha(Theme.accClock, 0.16)
+
+        Solid {
+            tone: dye(0.1)
+        }
 
         Sym {
             anchors.centerIn: parent

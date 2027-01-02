@@ -9,7 +9,7 @@ import qs.bar
 import qs.theme
 import "../Match.js" as Match
 
-// a frosted capsule at 37 % height, the results on a sheet dropped below it;
+// a capsule of the bar's plastic at 37 % height, the results on a sheet dropped below it;
 // a sigil typed first (@ @@ # : =) switches the mode and moves into the lens
 Item {
     id: root
@@ -26,7 +26,6 @@ Item {
     readonly property real k: m.row / 66
     readonly property string sans: "NotoSans Nerd Font"
     readonly property color accent: Theme.accClock
-    readonly property color glass: Qt.alpha(Base16.base00, Theme.light ? 0.68 : 0.72)
     readonly property color shadow: Theme.light ? Qt.alpha(Base16.base05, 0.4) : Qt.alpha(Theme.crust, 0.85)
     readonly property var sigils: ({ apps: "\u{F0349}", windows: "@", "windows-here": "@@", clipboard: "#", emoji: ":", calc: "=" })
     readonly property var nouns: ({ apps: ["app", "apps"], windows: ["window", "windows"], clipboard: ["entry", "entries"], emoji: ["emoji", "emoji"], calc: ["result", "results"] })
@@ -86,8 +85,6 @@ Item {
     readonly property bool shown: opened && !fading
     readonly property int closeDuration: 280
     property real reveal: unrolled && !host.closing ? 1 : 0
-    // niri's blur cannot fade or scale, so it comes once the capsule has its size and goes halfway through its fade
-    property Region blurRegion: capsule.opacity > 0.5 && capsule.scale > 0.998 ? glassRegion : null
     // rows cascade in after opening and after the results change, not when scrolling creates them
     property bool staggering: true
 
@@ -187,37 +184,10 @@ Item {
         onTriggered: root.staggering = false
     }
 
-    // a pixel inside the glass: blur ends in whole pixels, and those steps would show around the smooth corners
-    Region {
-        id: glassRegion
-
-        x: capsule.x + 1
-        y: capsule.y + 1
-        width: capsule.width - 2
-        height: capsule.height - 2
-        radius: height / 2
-
-        Region {
-            x: sheet.x + 1
-            y: sheet.y + 1
-            width: sheet.width - 2
-            height: Math.max(0, sheet.height - 2)
-            // less than the inset asks for, or dark steps show inside the thin rim
-            radius: sheet.radius - 3
-        }
-    }
-
     Timer {
         interval: 140
         running: root.host.closing
         onTriggered: root.fading = true
-    }
-
-    // an edge with the glass painted under it, which a Rectangle leaves out under its own border
-    component Rim: Rectangle {
-        anchors.fill: parent
-        radius: parent.radius
-        color: "transparent"
     }
 
     component Label: Text {
@@ -251,7 +221,12 @@ Item {
         implicitWidth: chipRow.implicitWidth + 26
         implicitHeight: 36
         radius: 18
-        color: onPill ? Theme.onAccent : Theme.accClock
+        color: onPill ? Theme.onAccent : "transparent"
+
+        Solid {
+            visible: !chip.onPill
+            tone: Theme.accClock
+        }
 
         Row {
             id: chipRow
@@ -310,13 +285,18 @@ Item {
             width: disc.size
             height: disc.size
             radius: disc.size / 2
-            color: Qt.alpha(Base16.base02, 0.7)
-            border.width: disc.active ? 2 : 1
-            border.color: disc.active ? Theme.accClock : Qt.alpha(Base16.base05, discMouse.containsMouse ? 0.35 : 0.08)
+            color: "transparent"
+            border.width: disc.active ? 2 : 0
+            border.color: Theme.accClock
             scale: discMouse.containsMouse ? 1.08 : 1
 
             Behavior on scale {
                 NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutBack }
+            }
+
+            Solid {
+                z: -1
+                tone: dye(discMouse.containsMouse ? 0.16 : 0.1)
             }
 
             IconImage {
@@ -507,12 +487,9 @@ Item {
 
             anchors.fill: parent
             radius: height / 2
-            color: root.glass
+            color: "transparent"
 
-            Rim {
-                border.width: 1.5
-                border.color: Qt.alpha(root.accent, 0.45)
-            }
+            Solid {}
         }
 
         MouseArea {
@@ -544,10 +521,8 @@ Item {
                     swap.restart();
                 }
 
-                Rectangle {
-                    anchors.fill: parent
-                    radius: width / 2
-                    color: Qt.alpha(root.accent, 0.16)
+                Solid {
+                    tone: dye(0.1)
                 }
 
                 LensSigil {
@@ -662,7 +637,7 @@ Item {
                 textFormat: Text.StyledText
                 font.pixelSize: root.m.mono
                 font.weight: Font.Medium
-                color: Theme.fgDim
+                color: Base16.subtext1
             }
 
             Rectangle {
@@ -691,12 +666,14 @@ Item {
                     text: root.host.modes[modes.index]?.label ?? ""
                 }
 
-                Rectangle {
+                Item {
                     x: modes.index * 48
                     width: modes.activeWidth
                     height: 44
-                    radius: 22
-                    color: root.accent
+
+                    Solid {
+                        tone: root.accent
+                    }
 
                     Behavior on x {
                         SpringAnimation { spring: 4; damping: 0.4; epsilon: 0.25 }
@@ -720,7 +697,7 @@ Item {
 
                             required property var modelData
                             readonly property bool active: root.tab === modelData.id
-                            readonly property color ink: active ? Theme.onAccent : segMouse.containsMouse ? Theme.fg : Theme.fgDim
+                            readonly property color ink: active ? Theme.onAccent : segMouse.containsMouse ? Theme.fg : Base16.subtext1
 
                             width: active ? modes.activeWidth : 44
                             height: 44
@@ -765,7 +742,7 @@ Item {
         }
     }
 
-    // cast by the sheet's bottom only, so it spills below the glass instead of darkening it
+    // cast by the sheet's bottom only, so it spills below instead of darkening the capsule
     RectangularShadow {
         x: sheet.x
         y: sheet.y + Math.max(0, sheet.height - 2 * root.m.radius)
@@ -789,11 +766,11 @@ Item {
         height: Math.round((20 + root.bodyHeight + footer.height) * root.reveal)
         visible: height > 0
         radius: root.m.radius
-        color: root.glass
+        color: "transparent"
         clip: true
 
-        Rim {
-            border.color: Qt.alpha(Base16.base05, 0.3)
+        Solid {
+            radius: sheet.radius
         }
 
         // swallows clicks on the sheet, so only the space around it closes
@@ -827,9 +804,12 @@ Item {
                     objectProp: "key"
                 }
 
-                highlight: Rectangle {
-                    color: root.accent
-                    radius: Math.min(height / 2, root.m.radius)
+                highlight: Item {
+                    Solid {
+                        tone: root.accent
+                        gloss: 1
+                        radius: root.m.radius
+                    }
                 }
 
                 delegate: Item {
@@ -892,7 +872,7 @@ Item {
                                 anchors.centerIn: parent
                                 text: root.clipGlyphs[row.type] ?? ""
                                 font.pixelSize: Math.round(19 * root.k)
-                                color: row.selected ? Theme.onAccent : Base16.subtext0
+                                color: row.selected ? Theme.onAccent : Base16.subtext1
                             }
                         }
 
@@ -964,7 +944,7 @@ Item {
                                 Layout.fillWidth: true
                                 text: root.imageMeta(row.modelData)
                                 font.pixelSize: root.m.detail
-                                color: row.selected ? Qt.alpha(Theme.onAccent, 0.75) : Theme.fgDim
+                                color: row.selected ? Qt.alpha(Theme.onAccent, 0.75) : Base16.subtext1
                             }
                         }
 
@@ -976,7 +956,7 @@ Item {
                             textFormat: Text.StyledText
                             elide: Text.ElideRight
                             font.pixelSize: root.m.detail
-                            color: row.selected ? Qt.alpha(Theme.onAccent, 0.72) : Theme.fgDim
+                            color: row.selected ? Qt.alpha(Theme.onAccent, 0.72) : Base16.subtext1
                         }
 
                         ActionChip {
@@ -1026,12 +1006,14 @@ Item {
                         color: Qt.alpha(root.accent, 0.25)
                     }
 
-                    Rectangle {
+                    Item {
                         anchors.centerIn: parent
                         width: root.discSize
                         height: width
-                        radius: width / 2
-                        color: root.accent
+
+                        Solid {
+                            tone: root.accent
+                        }
                     }
                 }
 
@@ -1110,7 +1092,7 @@ Item {
                             anchors.verticalCenter: parent.verticalCenter
                             text: "to the clipboard"
                             font.pixelSize: root.m.detail
-                            color: Theme.fgDim
+                            color: Base16.subtext1
                         }
 
                         Repeater {
@@ -1124,8 +1106,11 @@ Item {
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: altText.implicitWidth + 28
                                 height: 36
-                                radius: 16
-                                color: Qt.alpha(Base16.base05, altMouse.containsMouse ? 0.14 : 0.07)
+                                color: "transparent"
+
+                                Solid {
+                                    tone: dye(altMouse.containsMouse ? 0.16 : 0.1)
+                                }
 
                                 Mono {
                                     id: altText
@@ -1133,7 +1118,7 @@ Item {
                                     anchors.centerIn: parent
                                     text: alt.modelData
                                     font.pixelSize: root.m.mono
-                                    color: Theme.fgDim
+                                    color: Base16.subtext1
                                 }
 
                                 MouseArea {
@@ -1158,7 +1143,7 @@ Item {
                 visible: root.tab === "calc" ? root.host.sources.calcResult === "" : root.items.length === 0
                 text: root.emptyLine
                 font.pixelSize: root.m.detail + 2
-                color: Theme.fgDim
+                color: Base16.subtext1
             }
         }
 
@@ -1256,7 +1241,7 @@ Item {
 
                                 text: parent.modelData[1]
                                 font.pixelSize: 15
-                                color: Theme.fgDim
+                                color: Base16.subtext1
                             }
                         }
                     }
@@ -1281,9 +1266,11 @@ Item {
                             width: filterRow.implicitWidth + 32
                             height: 44
                             radius: 22
-                            color: modelData.active ? Base16.base05 : Qt.alpha(Base16.base02, filterMouse.containsMouse ? 1 : 0.7)
-                            border.width: modelData.active ? 0 : 1
-                            border.color: Qt.alpha(Base16.base05, 0.08)
+                            color: "transparent"
+
+                            Solid {
+                                tone: filter.modelData.active ? Base16.base05 : dye(filterMouse.containsMouse ? 0.16 : 0.1)
+                            }
 
                             Row {
                                 id: filterRow
@@ -1296,7 +1283,7 @@ Item {
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: root.clipGlyphs[filter.modelData.key] ?? ""
                                     font.pixelSize: 18
-                                    color: filter.modelData.active ? Qt.alpha(Base16.base00, 0.75) : Base16.subtext0
+                                    color: filter.modelData.active ? Qt.alpha(Base16.base00, 0.75) : Base16.subtext1
                                 }
 
                                 Label {
@@ -1312,7 +1299,7 @@ Item {
                                     text: filter.modelData.title.slice(filter.split + 1)
                                     font.pixelSize: 13
                                     font.weight: Font.Medium
-                                    color: filter.modelData.active ? Qt.alpha(Base16.base00, 0.75) : Theme.fgDim
+                                    color: filter.modelData.active ? Qt.alpha(Base16.base00, 0.75) : Base16.subtext1
                                 }
                             }
 
@@ -1340,7 +1327,7 @@ Item {
                             + (root.canForget ? `&nbsp;&nbsp;&nbsp;<b><font color="${Theme.fg}">Del</font></b>&nbsp;forget` : "")
                     textFormat: Text.StyledText
                     font.pixelSize: root.m.mono
-                    color: Theme.fgDim
+                    color: Base16.subtext1
                 }
 
                 Row {
@@ -1375,7 +1362,7 @@ Item {
                             text: parent.parent.item?.detail ?? ""
                             elide: Text.ElideRight
                             font.pixelSize: root.m.mono
-                            color: Theme.fgDim
+                            color: Base16.subtext1
                         }
                     }
 
@@ -1421,7 +1408,7 @@ Item {
                         horizontalAlignment: Text.AlignHCenter
                         text: "\u{F02DA}"
                         font.pixelSize: 22
-                        color: Theme.fgDim
+                        color: Base16.subtext1
                     }
 
                     Repeater {
@@ -1437,9 +1424,11 @@ Item {
                             width: pillRow.implicitWidth + 36
                             height: 52
                             radius: 26
-                            color: Qt.alpha(Base16.base02, pillMouse.containsMouse ? 1 : 0.7)
-                            border.width: 1
-                            border.color: Qt.alpha(Base16.base05, 0.08)
+                            color: "transparent"
+
+                            Solid {
+                                tone: dye(pillMouse.containsMouse ? 0.16 : 0.1)
+                            }
 
                             Row {
                                 id: pillRow
@@ -1451,7 +1440,7 @@ Item {
                                     anchors.baseline: result.baseline
                                     text: pill.modelData.expression.length > 18 ? `${pill.modelData.expression.slice(0, 17)}…` : pill.modelData.expression
                                     font.pixelSize: root.m.mono
-                                    color: Theme.fgDim
+                                    color: Base16.subtext1
                                 }
 
                                 Mono {

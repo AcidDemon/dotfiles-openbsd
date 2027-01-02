@@ -6,7 +6,7 @@ import qs.bar
 import qs.theme
 import "../notifications/styles/capsule"
 
-// One glass capsule of round lenses. The focused lens swells into a wide accent pill
+// One capsule of the bar's plastic with round keys. The focused key swells into a wide accent pill
 // with its label; the accent is a liquid drop whose leading edge runs ahead of its tail.
 Item {
     id: root
@@ -321,7 +321,7 @@ Item {
         readonly property real cx: width / 2
         readonly property real cy: Math.round(height * (root.wide ? 0.5 : 0.48))
 
-        // a thin glass rod from each side piece to the capsule
+        // a thin rod from each side piece to the capsule
         Repeater {
             model: [-1, 1]
 
@@ -377,13 +377,13 @@ Item {
                 x: (root.sideH - 72 * root.k) / 2
                 spacing: 18 * root.k
 
-                Rectangle {
+                Item {
                     width: 72 * root.k
                     height: width
-                    radius: width / 2
-                    color: Qt.alpha(Base16.base02, 0.7)
-                    border.width: 1
-                    border.color: Qt.alpha(Base16.base05, 0.1)
+
+                    Solid {
+                        tone: dye(0.1)
+                    }
 
                     Text {
                         anchors.centerIn: parent
@@ -413,7 +413,7 @@ Item {
                         readonly property int mins: Math.floor(secs % 3600 / 60)
 
                         text: `${hostFile.text().trim()} · up ${days > 0 ? days + " d " : ""}${days > 0 || hours > 0 ? hours + " h" : mins + " min"}`
-                        color: Theme.fgDim
+                        color: Base16.subtext1
                         font.family: root.sans
                         font.pixelSize: Math.round(16 * root.k)
                     }
@@ -448,13 +448,13 @@ Item {
                 spacing: 18 * root.k
                 layoutDirection: Qt.RightToLeft
 
-                Rectangle {
+                Item {
                     width: 72 * root.k
                     height: width
-                    radius: width / 2
-                    color: Qt.alpha(Base16.base02, 0.7)
-                    border.width: 1
-                    border.color: Qt.alpha(Base16.base05, 0.1)
+
+                    Solid {
+                        tone: dye(0.1)
+                    }
 
                     // the minute hand of a tiny dial
                     Rectangle {
@@ -516,7 +516,7 @@ Item {
                     Text {
                         anchors.right: parent.right
                         text: Qt.formatDate(clockText.now, "ddd d MMM")
-                        color: Theme.fgDim
+                        color: Base16.subtext1
                         font.family: root.sans
                         font.pixelSize: Math.round(16 * root.k)
                     }
@@ -568,10 +568,8 @@ Item {
                     color: Qt.alpha(root.mix(root.accent, root.alarm, alarmOn.value), Theme.light ? 0.35 : 0.42)
                 }
 
-                Rectangle {
-                    anchors.fill: parent
-                    radius: height / 2
-                    color: root.mix(root.accent, Qt.alpha(root.mix(Base16.base00, root.alarm, 0.32), 1), alarmOn.value)
+                Solid {
+                    tone: root.mix(root.accent, Qt.alpha(root.mix(Base16.base00, root.alarm, 0.32), 1), alarmOn.value)
                 }
             }
 
@@ -675,18 +673,18 @@ Item {
                         transformOrigin: Item.Center
 
                         // the lens: a round bead that stretches with the slot
-                        Rectangle {
+                        Item {
                             parent: beads
                             x: cell.x + face.x
                             width: face.width
                             height: root.lensD + (root.pillH - root.lensD) * cell.s
                             y: (root.capH - height) / 2
-                            radius: height / 2
-                            color: Qt.alpha(Base16.base02, 0.7 * (1 - Math.max(cell.s, cell.covered)))
-                            border.width: 1
-                            border.color: Qt.alpha(Base16.base05, 0.1 * (1 - Math.max(cell.s, cell.covered)))
                             scale: face.scale
-                            opacity: cell.opacity
+                            opacity: cell.opacity * (1 - Math.max(cell.s, cell.covered))
+
+                            Solid {
+                                tone: dye(0.1)
+                            }
                         }
 
                         Loader {
@@ -698,16 +696,18 @@ Item {
                         }
 
                         // the solid part of the alarm drains from the right, a round end first
-                        Rectangle {
+                        Item {
                             readonly property real full: cell.fired ? 1 : cell.armed ? root.remaining / 3 : 0
 
                             visible: cell.armed
                             width: root.pillH + (parent.width - root.pillH) * full
                             height: root.pillH
                             y: (root.capH - height) / 2
-                            radius: height / 2
-                            color: root.alarm
                             opacity: Math.min(1, full * 12)
+
+                            Solid {
+                                tone: root.alarm
+                            }
 
                             Item {
                                 width: parent.width
@@ -735,10 +735,24 @@ Item {
                             Text {
                                 x: root.lensD / 2 + (root.pillH * 0.48 - root.lensD / 2) * cell.s - width / 2
                                 anchors.verticalCenter: parent.verticalCenter
+                                anchors.verticalCenterOffset: -9 * root.k * (1 - cell.s)
                                 text: cell.modelData.glyph
                                 color: parent.ink
                                 font.family: Theme.iconFamily
                                 font.pixelSize: Math.round((32 + 4 * cell.s) * root.k)
+                            }
+
+                            // the key that runs it, until the chip on the pill says so
+                            Text {
+                                x: (root.lensD - width) / 2
+                                anchors.verticalCenter: parent.verticalCenter
+                                anchors.verticalCenterOffset: 24 * root.k
+                                text: cell.modelData.letter
+                                color: parent.ink
+                                opacity: 0.8 * (1 - Math.max(cell.s, cell.covered))
+                                font.family: root.mono
+                                font.pixelSize: Math.round(15 * root.k)
+                                font.weight: Font.Bold
                             }
 
                             Text {
@@ -772,18 +786,6 @@ Item {
                         }
                     }
 
-                    // the key letter rides under its lens
-                    Text {
-                        x: (cell.width - width) / 2
-                        y: root.capH + 16 * root.k
-                        text: cell.modelData.letter
-                        color: Theme.fgDim
-                        opacity: 1 - cell.s
-                        font.family: root.mono
-                        font.pixelSize: Math.round(15 * root.k)
-                        font.weight: Font.Bold
-                    }
-
                     MouseArea {
                         anchors.fill: parent
                         hoverEnabled: true
@@ -795,17 +797,51 @@ Item {
             }
         }
 
-        Text {
+        // the keys, on a piece of their own: no colour reads on every wallpaper
+        GlassPiece {
+            id: foot
+
             readonly property var armed: root.pendingIndex >= 0 ? root.actions[root.pendingIndex] : null
 
             anchors.horizontalCenter: parent.horizontalCenter
-            y: stage.cy + root.capH / 2 + 64 * root.k
-            text: armed ? `<b>${armed.letter}</b> again ${armed.now}   ·   <b>Esc</b> cancels` : "<b>← →</b> move   ·   <b>Enter</b> run   ·   <b>Esc</b> close"
-            textFormat: Text.StyledText
-            color: armed ? root.mix(Base16.base05, root.alarm, 0.55) : Theme.fgDim
+            y: stage.cy + root.capH / 2 + 22 * root.k
+            width: hints.width + 48 * root.k
+            height: Math.round(46 * root.k)
             opacity: Math.max(0, Math.min(1, shown.value))
-            font.family: root.sans
-            font.pixelSize: Math.round(16 * root.k)
+
+            Row {
+                id: hints
+
+                anchors.centerIn: parent
+                spacing: 26 * root.k
+
+                Repeater {
+                    model: foot.armed ? [[foot.armed.letter, `again ${foot.armed.now}`], ["Esc", "cancels"]] : [["← →", "move"], ["Enter", "run"], ["Esc", "close"]]
+
+                    Row {
+                        id: hint
+
+                        required property var modelData
+
+                        spacing: 9 * root.k
+
+                        Text {
+                            text: hint.modelData[0]
+                            color: foot.armed ? root.alarm : root.accent
+                            font.family: root.sans
+                            font.pixelSize: Math.round(17 * root.k)
+                            font.weight: Font.Bold
+                        }
+
+                        Text {
+                            text: hint.modelData[1]
+                            color: Base16.base05
+                            font.family: root.sans
+                            font.pixelSize: Math.round(17 * root.k)
+                        }
+                    }
+                }
+            }
         }
     }
 

@@ -1,7 +1,8 @@
 import QtQuick
+import qs.bar
 import qs.theme
 
-// a pill track with its percentage behind it; there is no fill at all at 0 %
+// a pill in a groove with its percentage behind it; there is no pill at all at 0 %
 Item {
     id: root
 
@@ -54,19 +55,21 @@ Item {
         width: root.width - number.width
         height: root.height
         radius: height / 2
-        color: Qt.alpha(Base16.base05, mouse.containsMouse ? 0.12 : 0.08)
+        color: Theme.light ? Qt.alpha(Base16.base05, mouse.containsMouse ? 0.18 : 0.14) : Qt.alpha(Theme.crust, mouse.containsMouse ? 0.4 : 0.55)
 
         Tag {
             ink: Base16.subtext0
         }
 
-        Rectangle {
+        Item {
             visible: root.value > 0
             width: track.height + (track.width - track.height) * root.level
             height: track.height
-            radius: height / 2
-            color: root.muted ? Theme.overlay0 : root.tone
             clip: true
+
+            Solid {
+                tone: root.muted ? Theme.overlay0 : root.tone
+            }
 
             Behavior on width {
                 enabled: !mouse.pressed

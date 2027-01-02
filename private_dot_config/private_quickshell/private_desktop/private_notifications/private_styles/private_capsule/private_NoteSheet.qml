@@ -1,5 +1,4 @@
 import QtQuick
-import Quickshell
 import qs.bar
 import qs.theme
 import "../../Notify.js" as Notify
@@ -15,7 +14,6 @@ Item {
     // what the list shows; a sheet rolls up at that edge and loses its text on the way
     required property real viewTop
     required property real viewBottom
-    property point origin
     readonly property var m: panel.m
     // a removed entry is gone a moment before its delegate
     readonly property var entry: panel.host.entries.find(e => e.key === modelData) ?? ({ key: "", level: "", name: "", newest: null, items: [] })
@@ -37,7 +35,7 @@ Item {
     readonly property bool hasUnder: shownOlder.length > 0 || hinting
     readonly property bool canClose: front.hovered || selected || critical
     readonly property color ink: selected ? Theme.onAccent : Theme.fg
-    readonly property color softInk: selected ? Qt.alpha(Theme.onAccent, 0.8) : Base16.subtext0
+    readonly property color softInk: selected ? Qt.alpha(Theme.onAccent, 0.8) : Base16.subtext1
 
     readonly property real frontHeight: low ? 56 : Math.max(m.icon, words.implicitHeight) + 32
     readonly property real underHeight: hasUnder ? lines.implicitHeight + 16 : 0
@@ -45,7 +43,6 @@ Item {
     readonly property real to: viewBottom - y
     property real shownUnder: underHeight
     property real fold: panel.folding === modelData || panel.folding === "*" ? 1 : 0
-    readonly property list<Region> glass: [front, under].filter(piece => piece.opacity > 0.5).map(piece => piece.region)
 
     // what is left of a piece at the list's edge fades before it becomes a sliver
     function presence(piece, full) {
@@ -78,11 +75,9 @@ Item {
         height: Math.max(0, Math.min(start + root.shownUnder, root.to) - y)
         visible: height > 1 && root.fold < 1
         opacity: root.presence(under, root.shownUnder)
-        origin: Qt.point(root.origin.x + root.x, root.origin.y + root.y)
         radius: 24
         hanging: true
         clipped: true
-        glass: Theme.light ? 0.8 : 0.84
         hoverable: root.rollable
         onClicked: root.panel.toggleUnrolled(root.entry)
 
@@ -117,7 +112,7 @@ Item {
                         maximumLineCount: root.unrolled ? 4 : 1
                         elide: Text.ElideRight
                         font.pixelSize: root.m.body - 1
-                        color: Base16.subtext0
+                        color: Base16.subtext1
                     }
 
                     Mono {
@@ -127,7 +122,7 @@ Item {
                         height: root.m.body + 5
                         text: Notifs.ageOf(line.modelData)
                         font.pixelSize: 12
-                        color: Base16.subtext0
+                        color: Base16.subtext1
                     }
                 }
             }
@@ -144,7 +139,7 @@ Item {
                     text: root.hiddenOlder > 0 ? `${root.hiddenOlder} more from ${root.heading}` : root.unrolled ? "" : "Long message"
                     elide: Text.ElideRight
                     font.pixelSize: 12
-                    color: Base16.subtext0
+                    color: Base16.subtext1
                 }
 
                 KeyHint {
@@ -167,7 +162,6 @@ Item {
         height: Math.max(0, Math.min(root.frontHeight, root.to) - y)
         visible: height > 1 && root.fold < 1
         opacity: root.presence(front, root.frontHeight)
-        origin: Qt.point(root.origin.x + root.x, root.origin.y + root.y)
         radius: root.low ? 28 : root.m.sheet
         casts: !under.visible
         ring: root.critical ? Theme.stCritical : "transparent"

@@ -15,13 +15,7 @@ Item {
     readonly property var m: panel.m
     readonly property bool hasNotes: host.entries.length > 0
     readonly property var toggleNames: ({ dnd: "Silence", night: "Night light", mic: "Mic" })
-    readonly property point origin: Qt.point(panel.columnX, panel.belowY)
     readonly property var openTodos: Todos.sorted.filter(item => !item.done)
-    readonly property list<Region> glass: {
-        const notes = [];
-        for (let i = 0; i < sheets.count; i++) notes.push(...(sheets.itemAt(i)?.glass ?? []));
-        return [toggles.region, brightness.region, volume.region, mixer.region, media.region, clearBack.region, empty.region, tools.region, ...notes];
-    }
     // what the pieces around the list leave of the screen
     readonly property real listRoom: panel.room - toggles.height - clearRow.height - tools.height - 3 * m.gap
         - (sliders.visible ? sliders.height + m.gap : 0) - (media.visible ? media.height + m.gap : 0)
@@ -50,7 +44,6 @@ Item {
             width: parent.width
             height: root.m.chip + 80
             radius: root.m.sheet
-            origin: root.origin
             transform: DropIn { piece: toggles; panel: root.panel; order: 1 }
 
             Row {
@@ -97,7 +90,7 @@ Item {
                             text: root.status(chip.modelData)
                             elide: Text.ElideRight
                             font.pixelSize: 12
-                            color: Base16.subtext0
+                            color: Base16.subtext1
                         }
                     }
                 }
@@ -132,7 +125,6 @@ Item {
                 width: root.controls.hasVolume ? sliders.half : sliders.width
                 height: root.m.slider
                 visible: root.controls.hasBrightness
-                origin: Qt.point(root.origin.x, root.origin.y + sliders.y)
 
                 PillSlider {
                     x: 8
@@ -153,7 +145,6 @@ Item {
                 width: sliders.width - x
                 height: root.m.slider
                 visible: root.controls.hasVolume
-                origin: brightness.origin
 
                 PillSlider {
                     x: 8
@@ -195,7 +186,6 @@ Item {
                 visible: height > 1
                 radius: 26
                 clipped: true
-                origin: brightness.origin
 
                 Flickable {
                     id: streamList
@@ -288,7 +278,6 @@ Item {
             width: parent.width
             height: root.m.capsule
             visible: player !== null
-            origin: root.origin
             transform: DropIn { piece: media; panel: root.panel; order: 3 }
 
             // the album art is the lens, the position its rim
@@ -352,7 +341,7 @@ Item {
                         text: media.player?.trackArtist ?? ""
                         elide: Text.ElideRight
                         font.pixelSize: root.m.body
-                        color: Base16.subtext0
+                        color: Base16.subtext1
                     }
 
                     Mono {
@@ -363,7 +352,7 @@ Item {
                         visible: media.length > 0
                         text: `${media.clock(root.controls.mediaPosition)} / ${media.clock(media.length)}`
                         font.pixelSize: root.m.mono
-                        color: Base16.subtext0
+                        color: Base16.subtext1
                     }
                 }
             }
@@ -410,22 +399,12 @@ Item {
             visible: root.hasNotes
             transform: DropIn { piece: clearRow; panel: root.panel; order: 4 }
 
-            GlassPiece {
-                id: clearBack
-
+            ActionPill {
                 anchors.right: parent.right
-                width: clearPill.implicitWidth
-                height: 36
-                origin: Qt.point(root.origin.x, root.origin.y + clearRow.y)
-
-                ActionPill {
-                    id: clearPill
-
-                    glyph: "\u{F05E9}"
-                    label: root.host.query === "" ? "Clear all" : "Clear found"
-                    textSize: root.m.mono
-                    onClicked: root.panel.clear()
-                }
+                glyph: "\u{F05E9}"
+                label: root.host.query === "" ? "Clear all" : "Clear found"
+                textSize: root.m.mono
+                onClicked: root.panel.clear()
             }
         }
 
@@ -485,7 +464,6 @@ Item {
                         panel: root.panel
                         viewTop: list.overflows ? list.contentY : 0
                         viewBottom: list.overflows ? list.contentY + list.height : Infinity
-                        origin: Qt.point(root.origin.x, root.origin.y + list.y - list.contentY)
                         transform: DropIn { piece: sheet; panel: root.panel; order: 5 + sheet.index }
                         onSelectedChanged: if (selected) list.reveal(sheet)
                         onImplicitHeightChanged: if (selected) list.reveal(sheet)
@@ -513,7 +491,6 @@ Item {
             width: parent.width
             panel: root.panel
             visible: !root.hasNotes
-            origin: root.origin
             transform: DropIn { piece: empty; panel: root.panel; order: 4 }
         }
 
@@ -526,7 +503,6 @@ Item {
 
             width: parent.width
             height: 80
-            origin: root.origin
             hoverable: true
             onClicked: root.panel.show("tools")
             transform: DropIn { piece: tools; panel: root.panel; order: 5 + sheets.count }
@@ -589,12 +565,12 @@ Item {
                         visible: text !== ""
                         text: more > 0 ? `${more} more to-do${more === 1 ? "" : "s"}` : more < 0 ? "Tools has the calendar and timer" : ""
                         font.pixelSize: root.m.mono
-                        color: Base16.subtext0
+                        color: Base16.subtext1
                     }
                 }
             }
 
-            Rectangle {
+            Item {
                 id: day
 
                 anchors {
@@ -604,10 +580,10 @@ Item {
                 }
                 width: dayRow.implicitWidth + 32
                 height: 56
-                radius: 28
-                color: Qt.alpha(Base16.base02, 0.7)
-                border.width: 1
-                border.color: Qt.alpha(Base16.base05, 0.1)
+
+                Solid {
+                    tone: dye(0.06)
+                }
 
                 Row {
                     id: dayRow
@@ -620,7 +596,7 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         text: "\u{F00ED}"
                         font.pixelSize: 20
-                        color: Base16.subtext0
+                        color: Base16.subtext1
                     }
 
                     Column {
@@ -632,7 +608,7 @@ Item {
                         Mono {
                             text: `KW${Duration.weekNumber(root.panel.today.getFullYear(), root.panel.today.getMonth(), root.panel.today.getDate())}`
                             font.pixelSize: 12
-                            color: Base16.subtext0
+                            color: Base16.subtext1
                         }
                     }
                 }

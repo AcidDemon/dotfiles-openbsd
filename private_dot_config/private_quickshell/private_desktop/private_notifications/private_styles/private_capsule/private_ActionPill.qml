@@ -1,4 +1,5 @@
 import QtQuick
+import qs.bar
 import qs.theme
 
 // `primary` is what Enter does: the accent, or inverted on a selected piece as in the launcher
@@ -20,11 +21,12 @@ Rectangle {
     implicitWidth: Math.min(250, Math.ceil(words.implicitWidth + chrome))
     implicitHeight: 36
     radius: 18
-    color: primary ? (onAccent ? Theme.onAccent : Theme.accClock)
-        : onAccent ? Qt.alpha(Theme.onAccent, mouse.containsMouse ? 0.28 : 0.16)
-        : Qt.alpha(Base16.base02, mouse.containsMouse ? 1 : 0.7)
-    border.width: primary || onAccent ? 0 : 1
-    border.color: Qt.alpha(Base16.base05, mouse.containsMouse ? 0.35 : 0.1)
+    color: !onAccent ? "transparent" : primary ? Theme.onAccent : Qt.alpha(Theme.onAccent, mouse.containsMouse ? 0.28 : 0.16)
+
+    Solid {
+        visible: !root.onAccent
+        tone: root.primary ? Theme.accClock : dye(mouse.containsMouse ? 0.16 : 0.1)
+    }
 
     Row {
         id: row

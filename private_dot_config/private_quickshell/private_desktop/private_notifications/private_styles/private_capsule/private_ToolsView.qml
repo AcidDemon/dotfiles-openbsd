@@ -12,8 +12,6 @@ Item {
     required property var panel
     readonly property var host: panel.host
     readonly property var m: panel.m
-    readonly property point origin: Qt.point(panel.columnX, panel.belowY)
-    readonly property list<Region> glass: [calendar.region, timer.region, presets.region, todos.region]
 
     implicitHeight: pieces.implicitHeight
 
@@ -43,7 +41,6 @@ Item {
             width: parent.width
             height: grid.y + grid.implicitHeight + 14
             radius: root.m.sheet
-            origin: root.origin
             onClicked: root.host.focusKeys()
 
             Label {
@@ -119,9 +116,14 @@ Item {
                             width: root.m.cell
                             height: width
                             radius: width / 2
-                            color: cell.picked ? Theme.accClock : Qt.alpha(Base16.base05, dayMouse.containsMouse ? 0.12 : 0)
+                            color: Qt.alpha(Base16.base05, dayMouse.containsMouse ? 0.12 : 0)
                             border.width: cell.today && !cell.picked ? 1.5 : 0
                             border.color: Qt.alpha(Theme.accClock, 0.6)
+
+                            Solid {
+                                visible: cell.picked
+                                tone: Theme.accClock
+                            }
 
                             Rectangle {
                                 anchors {
@@ -158,7 +160,7 @@ Item {
                             font.weight: cell.picked || cell.today ? Font.Bold : Font.Normal
                             color: cell.picked ? Theme.onAccent
                                 : cell.today ? Theme.accClock
-                                : cell.heading || cell.date.getMonth() !== calendar.month ? Base16.subtext0
+                                : cell.heading || cell.date.getMonth() !== calendar.month ? Base16.subtext1
                                 : Theme.fg
                             opacity: cell.isDay && !cell.picked && cell.date.getMonth() !== calendar.month ? 0.55 : 1
                         }
@@ -169,7 +171,7 @@ Item {
                             visible: !cell.heading && cell.column < 0
                             text: `KW${Duration.weekNumber(cell.date.getFullYear(), cell.date.getMonth(), cell.date.getDate())}`
                             font.pixelSize: 12
-                            color: Base16.subtext0
+                            color: Base16.subtext1
                         }
 
                         MouseArea {
@@ -212,7 +214,6 @@ Item {
 
                 width: parent.width
                 height: root.m.capsule
-                origin: Qt.point(root.origin.x, root.origin.y + timing.y)
                 onClicked: root.host.focusKeys()
 
                 Item {
@@ -262,7 +263,7 @@ Item {
                     }
                     elide: Text.ElideRight
                     font.pixelSize: root.m.mono
-                    color: Base16.subtext0
+                    color: Base16.subtext1
                 }
 
                 Row {
@@ -306,7 +307,6 @@ Item {
                 y: root.m.capsule + 8
                 width: presetRow.implicitWidth + 16
                 height: root.m.chip + 10
-                origin: timer.origin
                 onClicked: root.host.focusKeys()
 
                 Row {
@@ -341,7 +341,7 @@ Item {
                                     anchors.horizontalCenter: parent.horizontalCenter
                                     text: "min"
                                     font.pixelSize: 11
-                                    color: Base16.subtext0
+                                    color: Base16.subtext1
                                 }
                             }
                         }
@@ -357,9 +357,14 @@ Item {
                         height: root.m.chip - 6
                         radius: height / 2
                         opacity: timing.idle ? 1 : 0.45
-                        color: Qt.alpha(Base16.base02, customMouse.containsMouse || field.activeFocus ? 1 : 0.7)
-                        border.width: field.activeFocus ? 1.5 : 1
-                        border.color: field.activeFocus ? Theme.accClock : Qt.alpha(Base16.base05, customMouse.containsMouse ? 0.35 : 0.1)
+                        color: "transparent"
+                        border.width: field.activeFocus ? 1.5 : 0
+                        border.color: Theme.accClock
+
+                        Solid {
+                            z: -1
+                            tone: dye(customMouse.containsMouse ? 0.16 : 0.1)
+                        }
 
                         Behavior on width {
                             NumberAnimation { duration: 260; easing.type: Easing.OutQuint }
@@ -419,7 +424,7 @@ Item {
                                 x: 5
                                 text: "45 or 1:30"
                                 font.pixelSize: 13
-                                color: Base16.subtext0
+                                color: Base16.subtext1
                             }
                         }
                     }
@@ -439,7 +444,6 @@ Item {
             width: parent.width
             height: rows.implicitHeight + foot.height + 20
             radius: root.m.sheet
-            origin: root.origin
             onClicked: root.host.focusKeys()
 
             Column {
@@ -524,7 +528,7 @@ Item {
                     leftPadding: 14
                     text: "Nothing to do. Type to add something."
                     font.pixelSize: root.m.body
-                    color: Base16.subtext0
+                    color: Base16.subtext1
                 }
             }
 
@@ -568,7 +572,7 @@ Item {
                     Mono {
                         text: `${todos.open} open`
                         font.pixelSize: root.m.mono
-                        color: Base16.subtext0
+                        color: Base16.subtext1
                     }
                 }
             }
@@ -585,7 +589,7 @@ Item {
         property string due: ""
         readonly property bool overdue: !done && due !== "" && due < Todos.today
         readonly property bool hovered: hover.hovered
-        readonly property color ink: selected ? Theme.onAccent : done ? Base16.subtext0 : Theme.fg
+        readonly property color ink: selected ? Theme.onAccent : done ? Base16.subtext1 : Theme.fg
         default property alias tail: tail.data
 
         signal clicked
@@ -593,7 +597,12 @@ Item {
         width: parent?.width ?? 0
         height: root.m.row
         radius: height / 2
-        color: selected ? Theme.accClock : Qt.alpha(Base16.base05, hovered ? 0.06 : 0)
+        color: Qt.alpha(Base16.base05, hovered ? 0.06 : 0)
+
+        Solid {
+            visible: line.selected
+            tone: Theme.accClock
+        }
 
         HoverHandler {
             id: hover
@@ -653,7 +662,7 @@ Item {
                 color: line.selected ? Qt.alpha(Theme.onAccent, 0.8)
                     : line.overdue ? Theme.matchOnDark
                     : line.due === Todos.today && !line.done ? Theme.fg
-                    : Base16.subtext0
+                    : Base16.subtext1
             }
 
             Row {

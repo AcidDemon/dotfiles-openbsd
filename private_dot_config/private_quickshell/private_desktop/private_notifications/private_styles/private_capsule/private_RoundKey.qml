@@ -1,7 +1,8 @@
 import QtQuick
+import qs.bar
 import qs.theme
 
-// a round key like the launcher's shelf chips; `on` fills it with the accent
+// a round key like the launcher's shelf chips; `on` makes it one in the accent
 Item {
     id: root
 
@@ -26,20 +27,26 @@ Item {
         NumberAnimation { duration: Theme.animFast }
     }
 
-    Rectangle {
+    Item {
         id: face
 
         anchors.fill: parent
-        radius: height / 2
-        color: root.on ? Theme.accClock
-            : root.onAccent ? Qt.alpha(Theme.onAccent, root.hovered ? 0.26 : 0.14)
-            : Qt.alpha(Base16.base02, root.hovered ? 1 : 0.7)
-        border.width: root.on || root.onAccent ? 0 : 1
-        border.color: Qt.alpha(Base16.base05, root.hovered ? 0.35 : 0.1)
         scale: mouse.pressed ? 0.94 : root.hovered ? 1.06 : 1
 
         Behavior on scale {
             NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutBack }
+        }
+
+        Rectangle {
+            anchors.fill: parent
+            visible: root.onAccent && !root.on
+            radius: height / 2
+            color: Qt.alpha(Theme.onAccent, root.hovered ? 0.26 : 0.14)
+        }
+
+        Solid {
+            visible: root.on || !root.onAccent
+            tone: root.on ? Theme.accClock : dye(root.hovered ? 0.16 : 0.1)
         }
 
         Text {

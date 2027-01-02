@@ -7,7 +7,7 @@ import "capsule"
 import "../Notify.js" as Notify
 import "../Todo.js" as Todo
 
-// the Capsule launcher hung under the bar: a control capsule and a column of separate frosted pieces;
+// the Capsule launcher hung under the bar: a control capsule and a column of separate pieces of plastic;
 // Tools swaps everything below the capsule, and what is typed there becomes a to-do
 Item {
     id: root
@@ -59,12 +59,6 @@ Item {
     property real reveal: 1
     property bool settled: false
     readonly property int closeDuration: 280
-    // the blur cannot fade: it comes once for all pieces, while they are half there
-    property bool lit: false
-    property Region blurRegion: Region {
-        regions: !root.lit || root.presence < 0.5 ? []
-            : [capsule.region, ...(root.reveal > 0.8 ? view.item?.glass ?? [] : [])]
-    }
 
     function weekday(day) {
         return locale.dayName(day, Locale.ShortFormat).replace(".", "");
@@ -272,12 +266,6 @@ Item {
     }
 
     Timer {
-        interval: 200
-        running: true
-        onTriggered: root.lit = true
-    }
-
-    Timer {
         interval: 600
         running: true
         onTriggered: root.settled = true
@@ -380,21 +368,22 @@ Item {
         y: root.columnY - 16 * (1 - root.grown)
         width: root.m.column
         height: root.m.capsule
-        ring: Qt.alpha(Theme.accClock, 0.6)
         opacity: root.presence
         scale: 0.95 + 0.05 * root.grown
         transformOrigin: Item.Top
         onClicked: root.host.focusKeys()
 
-        Rectangle {
+        Item {
             id: lens
 
             x: 12
             y: 12
             width: root.m.lens
             height: width
-            radius: width / 2
-            color: Qt.alpha(Theme.accClock, 0.16)
+
+            Solid {
+                tone: dye(0.1)
+            }
 
             Text {
                 anchors.centerIn: parent
@@ -461,7 +450,7 @@ Item {
                     leftPadding: 4
                     text: "New to-do"
                     font: line.font
-                    color: Theme.fgDim
+                    color: Base16.subtext1
                 }
 
                 // the picked day; a click, Backspace or Esc takes it off again
@@ -557,12 +546,14 @@ Item {
                 text: root.segments[strip.index].label
             }
 
-            Rectangle {
+            Item {
                 x: strip.index * 48
                 width: strip.activeWidth
                 height: 44
-                radius: 22
-                color: Theme.accClock
+
+                Solid {
+                    tone: Theme.accClock
+                }
 
                 Behavior on x {
                     SpringAnimation { spring: 4; damping: 0.4; epsilon: 0.25 }
@@ -584,7 +575,7 @@ Item {
 
                         required property var modelData
                         readonly property bool active: root.segment === modelData.id
-                        readonly property color ink: active ? Theme.onAccent : segmentMouse.containsMouse ? Theme.fg : Base16.subtext0
+                        readonly property color ink: active ? Theme.onAccent : segmentMouse.containsMouse ? Theme.fg : Base16.subtext1
 
                         width: active ? strip.activeWidth : 44
                         height: 44
