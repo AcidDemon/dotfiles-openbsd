@@ -80,8 +80,8 @@ function battery(uevent) {
     const wh = key => value(`ENERGY_${key}`) !== null ? Number(value(`ENERGY_${key}`)) / 1e6 : Number(value(`CHARGE_${key}`) ?? 0) / 1e6 * volts;
     const watts = value("POWER_NOW") !== null ? Math.abs(Number(value("POWER_NOW"))) / 1e6
         : Math.abs(Number(value("CURRENT_NOW") ?? 0)) * Number(value("VOLTAGE_NOW") ?? 0) / 1e12;
-    // waybar full-at = 95
-    const capacity = Math.min(100, Math.round(raw / 0.95));
+    // openbsd: no charge limit on this laptop, so no waybar full-at = 95 scaling
+    const capacity = Math.min(100, Math.round(raw));
 
     // waybar shows a battery held at its charge limit as Plugged
     let timeTo = status === "Not charging" ? "Plugged" : status;

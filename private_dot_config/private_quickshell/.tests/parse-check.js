@@ -30,13 +30,13 @@ const withArc = memInfo("MemTotal: 2097152 kB\nMemAvailable: 524288 kB\n", "name
 assert.strictEqual(withArc.usedG, 1);
 
 const discharging = battery("POWER_SUPPLY_STATUS=Discharging\nPOWER_SUPPLY_CAPACITY=49\nPOWER_SUPPLY_ENERGY_NOW=30000000\nPOWER_SUPPLY_ENERGY_FULL=60000000\nPOWER_SUPPLY_POWER_NOW=20000000\n");
-assert.deepStrictEqual(discharging, { status: "Discharging", capacity: 52, timeTo: "Empty in 1 h 30 min", watts: 20, energyNow: 30, energyFull: 60 });
+assert.deepStrictEqual(discharging, { status: "Discharging", capacity: 49, timeTo: "Empty in 1 h 30 min", watts: 20, energyNow: 30, energyFull: 60 });
 const charging = battery("POWER_SUPPLY_STATUS=Charging\nPOWER_SUPPLY_CAPACITY=50\nPOWER_SUPPLY_CHARGE_NOW=1000\nPOWER_SUPPLY_CHARGE_FULL=2000\nPOWER_SUPPLY_CURRENT_NOW=2000\n");
 assert.strictEqual(charging.timeTo, "Full in 0 h 30 min");
-assert.strictEqual(battery("POWER_SUPPLY_STATUS=Full\nPOWER_SUPPLY_CAPACITY=99\n").capacity, 100);
+assert.strictEqual(battery("POWER_SUPPLY_STATUS=Full\nPOWER_SUPPLY_CAPACITY=99\n").capacity, 99);
 assert.strictEqual(battery(""), null);
 const atLimit = battery("POWER_SUPPLY_STATUS=Not charging\nPOWER_SUPPLY_POWER_NOW=0\nPOWER_SUPPLY_ENERGY_NOW=33080000\nPOWER_SUPPLY_ENERGY_FULL=67200000\nPOWER_SUPPLY_CAPACITY=49\n");
-assert.deepStrictEqual(atLimit, { status: "Not charging", capacity: 52, timeTo: "Plugged", watts: 0, energyNow: 33.08, energyFull: 67.2 });
+assert.deepStrictEqual(atLimit, { status: "Not charging", capacity: 49, timeTo: "Plugged", watts: 0, energyNow: 33.08, energyFull: 67.2 });
 
 assert.deepStrictEqual(backlight("intel_backlight,backlight,30720,41%,75000\n"), { device: "intel_backlight", percent: 41 });
 assert.strictEqual(backlight(""), null);
