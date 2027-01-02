@@ -22,14 +22,17 @@ Item {
     property bool selected: false
     // the parent's place in the window: a Region follows its item but not the item's parents
     property point origin
+    // a pixel inside the glass: blur ends in whole pixels, and those steps would show around the smooth corners
     readonly property Region region: Region {
-        x: Math.round(root.origin.x + root.x)
-        y: Math.round(root.origin.y + root.y)
-        width: root.visible ? Math.round(root.width) : 0
-        height: Math.round(root.height)
-        radius: root.radius
-        topLeftRadius: root.hanging ? 0 : root.radius
-        topRightRadius: root.hanging ? 0 : root.radius
+        readonly property real corner: Math.min(root.radius, root.width / 2, root.height / 2) - 1
+
+        x: Math.round(root.origin.x + root.x) + 1
+        y: Math.round(root.origin.y + root.y) + 1
+        width: root.visible ? Math.max(0, Math.round(root.width) - 2) : 0
+        height: Math.max(0, Math.round(root.height) - 2)
+        radius: corner
+        topLeftRadius: root.hanging ? 0 : corner
+        topRightRadius: root.hanging ? 0 : corner
     }
     default property alias content: content.data
 
@@ -71,8 +74,6 @@ Item {
         topLeftRadius: root.hanging ? 0 : radius
         topRightRadius: root.hanging ? 0 : radius
         color: Qt.alpha(Base16.base00, root.glass)
-        border.width: root.ring.a > 0 ? 1.5 : 1
-        border.color: root.ring.a > 0 ? root.ring : Qt.alpha(Base16.base05, 0.12)
         clip: root.clipped
 
         Rectangle {
@@ -87,6 +88,17 @@ Item {
             Behavior on opacity {
                 NumberAnimation { duration: 180; easing.type: Easing.OutQuint }
             }
+        }
+
+        // the edge, with the glass painted under it, which a Rectangle leaves out under its own border
+        Rectangle {
+            anchors.fill: parent
+            radius: parent.radius
+            topLeftRadius: parent.topLeftRadius
+            topRightRadius: parent.topRightRadius
+            color: "transparent"
+            border.width: root.ring.a > 0 ? 1.5 : 1
+            border.color: root.ring.a > 0 ? root.ring : Qt.alpha(Base16.base05, 0.3)
         }
 
         MouseArea {

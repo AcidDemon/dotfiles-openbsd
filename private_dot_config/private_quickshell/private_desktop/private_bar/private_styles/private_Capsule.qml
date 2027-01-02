@@ -8,7 +8,7 @@ import qs.theme
 import "../../notifications/styles/capsule"
 import "../charts"
 
-// Four floating capsules: session and machine on the left, the clock in the exact middle between
+// Four floating capsules of glossy plastic: session and machine on the left, the clock in the exact middle between
 // music and date, controls on the right.
 Item {
     id: root
@@ -23,12 +23,14 @@ Item {
         Region { item: centre; radius: centre.radius }
         Region { item: controls; radius: controls.radius }
     }
-    readonly property Region blurRegion: mask
+    readonly property Region blurRegion: null
 
     readonly property real edge: (compact ? 20 : 24) - Theme.railMarginSide
     readonly property real gap: compact ? 14 : 20
     readonly property var locale: Qt.locale("de_DE")
     readonly property color level: Theme.accClock
+    // see-through, so the plastic keeps its light and shade
+    readonly property color hoverTint: Qt.alpha(Theme.fg, 0.14)
 
     readonly property var player: Sys.player
     readonly property bool playing: Readout.playing
@@ -65,19 +67,15 @@ Item {
         RectangularShadow {
             anchors.fill: parent
             radius: glass.radius
-            blur: 12
-            spread: -5
-            offset.y: 7
-            color: Theme.light ? Qt.alpha(Base16.base05, 0.34) : Qt.alpha(Theme.crust, 0.6)
+            blur: 16
+            spread: -2
+            offset.y: 6
+            color: Theme.light ? Qt.alpha(Base16.base05, 0.34) : Qt.alpha(Theme.crust, 0.9)
         }
 
-        Rectangle {
-            anchors.fill: parent
-            radius: glass.radius
-            color: Qt.alpha(Base16.base00, 0.9)
-            border.width: glass.lit ? 1.5 : 1
-            // nothing is painted under a border: fainter, the rim is only as visible as the wallpaper is bright
-            border.color: Qt.alpha(root.level, glass.lit ? 0.7 : 0.45)
+        Solid {
+            tone: dye(glass.lit ? 0.04 : 0)
+            gloss: glass.lit ? 1.35 : 1
         }
     }
 
@@ -103,6 +101,7 @@ Item {
         property bool plain: false
         property bool alarm: false
 
+        hoverColor: root.hoverTint
         // the hover pill reaches into the gap to the next one, the alarm doesn't
         Layout.rightMargin: alarm ? 0 : -padRight
         implicitHeight: 36
@@ -146,7 +145,7 @@ Item {
             Mono {
                 anchors.baseline: number.baseline
                 text: gauge.unit
-                color: Base16.subtext0
+                color: Base16.subtext1
                 font.pixelSize: 14
             }
         }
@@ -154,33 +153,31 @@ Item {
         Label {
             visible: gauge.word !== ""
             text: gauge.word
-            color: Base16.subtext0
+            color: Base16.subtext1
             font.pixelSize: 16
         }
     }
 
-    // a round key; `on` fills it with the accent
+    // a round key; `raised` gives it a cap of its own, `on` one in the accent
     component Lens: Cell {
         id: lens
 
         property string glyph: ""
         property real size: 19
-        property color ink: Base16.subtext0
-        property color fill: "transparent"
-        property bool rim: false
+        property color ink: Base16.subtext1
+        property bool raised: false
         property bool on: false
 
         implicitHeight: 36
         padLeft: 0
         padRight: 0
         hoverable: !on
-        data: Rectangle {
+        hoverColor: root.hoverTint
+        data: Solid {
             z: -1
-            anchors.fill: parent
-            radius: height / 2
-            color: lens.on ? root.level : lens.fill
-            border.width: lens.rim ? 1 : 0
-            border.color: Qt.alpha(Base16.base05, 0.14)
+            anchors.margins: 1
+            visible: lens.on || lens.raised
+            tone: lens.on ? root.level : dye(0.1)
         }
 
         Sym {
@@ -218,17 +215,16 @@ Item {
         padRight: active ? 17 : urgent ? 14 : 12
         spacing: 7
         hoverable: !active && !urgent
-        opacity: active || urgent || !Niri.isEmpty(root.host.screen?.name, modelData.name) ? 1 : 0.58
+        hoverColor: root.hoverTint
+        opacity: active || urgent || !Niri.isEmpty(root.host.screen?.name, modelData.name) ? 1 : Theme.light ? 0.75 : 0.65
         clip: true
         onClicked: modelData.activate()
         onScrolled: steps => Spaces.step(steps)
         data: [
-            Rectangle {
+            Solid {
                 z: -1
-                anchors.fill: parent
                 visible: space.active
-                radius: height / 2
-                color: root.level
+                tone: root.level
             },
             Alarm {
                 id: alarm
@@ -253,7 +249,7 @@ Item {
         Sym {
             text: Spaces.icon(space.modelData)
             font.pixelSize: 21
-            color: space.active || space.urgent ? space.ink : Base16.subtext0
+            color: space.active || space.urgent ? space.ink : Base16.subtext1
         }
 
         Mono {
@@ -291,7 +287,7 @@ Item {
                 Layout.rightMargin: 6
                 glyph: "󰐥"
                 ink: Theme.accPower
-                fill: Qt.alpha(root.level, 0.17)
+                raised: true
                 onClicked: Power.open = !Power.open
             }
 
@@ -382,6 +378,7 @@ Item {
             x: 5
             anchors.verticalCenter: parent.verticalCenter
             visible: (root.note !== null || root.player !== null) && centre.room > 0
+            hoverColor: root.hoverTint
             implicitHeight: 36
             padLeft: 0
             padRight: 14
@@ -464,7 +461,7 @@ Item {
             }
             visible: root.note === null && root.player === null && implicitWidth + 16 < centre.half
             text: root.locale.toString(time.date, "dddd")
-            color: Base16.subtext0
+            color: Base16.subtext1
             font.pixelSize: 19
         }
 
@@ -491,7 +488,7 @@ Item {
             visible: x + implicitWidth + 8 < (media.visible ? media.x : centre.width - 8)
             // "So. 6. Dez." without the dots of the abbreviations
             text: root.player ? root.locale.toString(time.date, "ddd d. MMM").replace(/\.(?= \d|$)/g, "") : root.locale.toString(time.date, "d. MMMM")
-            color: Base16.subtext0
+            color: Base16.subtext1
             font.pixelSize: root.player ? 16 : 19
         }
 
@@ -524,8 +521,7 @@ Item {
                 glyph: root.playing ? "󰏤" : "󰐊"
                 size: 21
                 ink: Theme.accMedia
-                fill: Qt.alpha(Base16.base02, 0.9)
-                rim: true
+                raised: true
                 onClicked: root.player.togglePlaying()
             }
 
@@ -631,7 +627,7 @@ Item {
                 readonly property bool holdsCard: true
 
                 glyph: Readout.netIcon
-                tint: Sys.netDevice ? Theme.accWifi : Base16.subtext0
+                tint: Sys.netDevice ? Theme.accWifi : Base16.subtext1
                 value: Sys.wifi ? Sys.wifiStrength : Sys.netDevice ? 100 : 0
                 plain: Sys.netDevice !== null && !Sys.wifi
                 word: Sys.netDevice ? "" : "offline"
@@ -644,13 +640,14 @@ Item {
                 Layout.leftMargin: root.gap - padLeft
                 Layout.rightMargin: -padRight
                 implicitHeight: 36
+                hoverColor: root.hoverTint
                 spacing: 8
                 panel: cards.vpn
 
                 Sym {
                     text: Readout.vpnKind === "down" ? "󰦞" : "󰖂"
                     font.pixelSize: 20
-                    color: Readout.vpnKind === "wireguard" ? Theme.vpnWireguard : Readout.vpnKind === "tailscale" ? Theme.vpnTailscale : Base16.subtext0
+                    color: Readout.vpnKind === "wireguard" ? Theme.vpnWireguard : Readout.vpnKind === "tailscale" ? Theme.vpnTailscale : Base16.subtext1
                 }
 
                 Label {
@@ -687,7 +684,7 @@ Item {
                     text: "󰅁"
                     rotation: tray.open ? 180 : 0
                     font.pixelSize: 20
-                    color: Base16.subtext0
+                    color: Base16.subtext1
                 }
 
                 Drawer {
@@ -710,6 +707,7 @@ Item {
                             iconSize: 22
                             colorful: true
                             roomyMenu: true
+                            hoverColor: root.hoverTint
                             onMenuOpenChanged: {
                                 if (menuOpen) root.menuHolder = this;
                                 else if (root.menuHolder === this) root.menuHolder = null;
@@ -730,8 +728,8 @@ Item {
 
             Lens {
                 glyph: Notifs.dnd ? "󰽥" : Notifs.count > 0 ? "󰂚" : "󰂜"
-                ink: Notifs.dnd ? root.level : Notifs.count > 0 ? Theme.accWindow : Base16.subtext0
-                fill: Notifs.dnd || Notifs.count > 0 ? Qt.alpha(root.level, 0.17) : Qt.alpha(Base16.base05, 0.08)
+                ink: Notifs.dnd ? root.level : Notifs.count > 0 ? Theme.accWindow : Base16.subtext1
+                raised: true
                 on: Notifs.panelOpen
                 tip: Readout.bellTip
                 onClicked: button => Readout.bellClicked(button)

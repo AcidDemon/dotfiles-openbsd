@@ -8,7 +8,7 @@
 # of failing; the qsb line below changes once it exists, and that reruns this.
 #
 # qsb {{ if stat "/usr/local/lib/qt6/bin/qsb" }}present{{ else }}missing{{ end }}
-{{- range (list "switcher/shaders/ring.vert" "switcher/shaders/card.frag" "switcher/shaders/shape.frag" "styles/shaders/ring.vert" "styles/shaders/card.frag" "styles/shaders/shape.frag" "lock/shaders/launchpad-grid.frag") }}
+{{- range (list "switcher/shaders/ring.vert" "switcher/shaders/card.frag" "switcher/shaders/shape.frag" "styles/shaders/ring.vert" "styles/shaders/card.frag" "styles/shaders/shape.frag" "lock/shaders/launchpad-grid.frag" "bar/shaders/solid.frag") }}
 # {{ . }} {{ include (printf "private_dot_config/private_quickshell/private_desktop/%s" (. | replace "/" "/private_" | printf "private_%s")) | sha256sum }}
 {{- end }}
 
@@ -23,7 +23,7 @@ DIR="$HOME/.config/quickshell/desktop"
 }
 
 for s in switcher/shaders/ring.vert switcher/shaders/card.frag switcher/shaders/shape.frag \
-    styles/shaders/ring.vert styles/shaders/card.frag styles/shaders/shape.frag lock/shaders/launchpad-grid.frag; do
+    styles/shaders/ring.vert styles/shaders/card.frag styles/shaders/shape.frag lock/shaders/launchpad-grid.frag bar/shaders/solid.frag; do
     "$QSB" --qt6 -o "$DIR/$s.qsb" "$DIR/$s"
 done
 echo "quickshell-shaders: compiled into $DIR"

@@ -13,6 +13,7 @@ Item {
     property real padLeft: 7
     property real padRight: 7
     property bool hoverable: true
+    property color hoverColor: Theme.pillHover
     readonly property bool hovered: hover.hovered
 
     signal pressed(int button)
@@ -25,7 +26,7 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: height / 2
-        color: Theme.pillHover
+        color: root.hoverColor
         opacity: root.hoverable && root.hovered ? 1 : 0
 
         Behavior on opacity {
