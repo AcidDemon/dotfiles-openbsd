@@ -18,5 +18,5 @@ else
 fi
 [ -z "$out" ] ||
     NIRI_SOCKET=$s timeout 3 /usr/local/bin/niri msg action spawn -- \
-        notify-send -u critical -a syspatch "$title" "$text" || exit 1
+        notify-send -a syspatch "$title" "$text" || exit 1
 touch "$stamp"
