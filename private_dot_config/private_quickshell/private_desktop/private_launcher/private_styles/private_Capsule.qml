@@ -86,8 +86,8 @@ Item {
     readonly property bool shown: opened && !fading
     readonly property int closeDuration: 280
     property real reveal: unrolled && !host.closing ? 1 : 0
-    // niri's blur cannot fade, so it comes and goes halfway through the capsule's fade
-    property Region blurRegion: capsule.opacity > 0.5 ? glassRegion : null
+    // niri's blur cannot fade or scale, so it comes once the capsule has its size and goes halfway through its fade
+    property Region blurRegion: capsule.opacity > 0.5 && capsule.scale > 0.998 ? glassRegion : null
     // rows cascade in after opening and after the results change, not when scrolling creates them
     property bool staggering: true
 
@@ -187,15 +187,23 @@ Item {
         onTriggered: root.staggering = false
     }
 
+    // a pixel inside the glass: blur ends in whole pixels, and those steps would show around the smooth corners
     Region {
         id: glassRegion
 
-        item: capsuleBody
-        radius: root.m.capH / 2
+        x: capsule.x + 1
+        y: capsule.y + 1
+        width: capsule.width - 2
+        height: capsule.height - 2
+        radius: height / 2
 
         Region {
-            item: sheet
-            radius: root.m.radius
+            x: sheet.x + 1
+            y: sheet.y + 1
+            width: sheet.width - 2
+            height: Math.max(0, sheet.height - 2)
+            // less than the inset asks for, or dark steps show inside the thin rim
+            radius: sheet.radius - 3
         }
     }
 
@@ -203,6 +211,13 @@ Item {
         interval: 140
         running: root.host.closing
         onTriggered: root.fading = true
+    }
+
+    // an edge with the glass painted under it, which a Rectangle leaves out under its own border
+    component Rim: Rectangle {
+        anchors.fill: parent
+        radius: parent.radius
+        color: "transparent"
     }
 
     component Label: Text {
@@ -493,8 +508,11 @@ Item {
             anchors.fill: parent
             radius: height / 2
             color: root.glass
-            border.width: 1.5
-            border.color: Qt.alpha(root.accent, 0.45)
+
+            Rim {
+                border.width: 1.5
+                border.color: Qt.alpha(root.accent, 0.45)
+            }
         }
 
         MouseArea {
@@ -772,9 +790,11 @@ Item {
         visible: height > 0
         radius: root.m.radius
         color: root.glass
-        border.width: 1
-        border.color: Qt.alpha(Base16.base05, 0.12)
         clip: true
+
+        Rim {
+            border.color: Qt.alpha(Base16.base05, 0.3)
+        }
 
         // swallows clicks on the sheet, so only the space around it closes
         MouseArea {

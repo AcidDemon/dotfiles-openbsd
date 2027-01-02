@@ -76,7 +76,8 @@ Item {
             radius: glass.radius
             color: Qt.alpha(Base16.base00, 0.9)
             border.width: glass.lit ? 1.5 : 1
-            border.color: glass.lit ? Qt.alpha(root.level, 0.7) : Qt.alpha(Base16.base05, Theme.light ? 0.22 : 0.14)
+            // nothing is painted under a border: fainter, the rim is only as visible as the wallpaper is bright
+            border.color: Qt.alpha(root.level, glass.lit ? 0.7 : 0.45)
         }
     }
 
@@ -567,7 +568,7 @@ Item {
                 }
 
                 Drawer {
-                    open: audio.hovered && Sys.backlight !== null
+                    open: Sys.backlight !== null && (audio.hovered || !root.compact)
 
                     Gauge {
                         readonly property bool holdsCard: true
@@ -582,8 +583,8 @@ Item {
                 }
 
                 Drawer {
-                    // a muted microphone stays in sight
-                    open: audio.hovered || root.docked && !root.compact || Readout.source !== null && Readout.micOff
+                    // on the laptop only a muted microphone stays in sight
+                    open: audio.hovered || Readout.source !== null && (!root.compact || Readout.micOff)
 
                     Gauge {
                         readonly property bool holdsCard: true

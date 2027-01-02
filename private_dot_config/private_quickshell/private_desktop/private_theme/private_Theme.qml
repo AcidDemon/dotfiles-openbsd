@@ -44,7 +44,7 @@ Singleton {
     readonly property color onAccent: light || Base16.muted ? "#ffffff" : crust
     readonly property color islandFill: light ? pillBg : Qt.darker(crust, 1.5)
     readonly property color fieldInvalid: light ? Qt.tint(Base16.base00, Qt.alpha(Base16.base08, 0.18)) : Qt.darker(Base16.base08, 3)
-    readonly property color cardBg: Qt.alpha(Base16.base00, 0.78)
+    readonly property color cardBg: Qt.alpha(Base16.base00, 0.96)
     readonly property color cardBorder: Base16.base02
     readonly property color menuBg: Qt.alpha(Base16.base00, 0.96)
 

@@ -665,7 +665,7 @@ Item {
                     }
 
                     Drawer {
-                        open: audio.hovered && Sys.backlight !== null
+                        open: Sys.backlight !== null && (audio.hovered || !root.compact)
 
                         Level {
                             readonly property bool holdsCard: true
@@ -679,9 +679,9 @@ Item {
                         }
                     }
 
-                    // a muted microphone stays in sight as an icon
+                    // on the laptop only a muted microphone stays in sight, as an icon
                     Item {
-                        implicitWidth: audio.hovered ? mic.implicitWidth + 4 : Readout.source !== null && Readout.micOff ? 44 : 0
+                        implicitWidth: audio.hovered || !root.compact && Readout.source !== null ? mic.implicitWidth + 4 : Readout.source !== null && Readout.micOff ? 44 : 0
                         implicitHeight: 30
 
                         Behavior on implicitWidth {
